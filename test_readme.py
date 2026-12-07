@@ -330,5 +330,20 @@ for d in ("0", "2", "4", "7", "12"):
     want = f"| {d} px | {(28 - int(d)) / (28 + int(d)):.3f} | {r['mAP']:.4f} | {r['AP50']:.4f} |"
     check(f"sanity shift {d} px", want in LINES, f"RESULTS must contain {want!r}")
 
+print("docs/RESULTS.md quantisation table, every row (runs/quant_*.json)")
+with open(os.path.join(HERE, "docs", "RESULTS.md"), encoding="utf-8") as f:
+    res_lines = f.read().splitlines()
+qref = load("quant_minmax.json")["ref"]
+qrows = {"fp32 ORT (same pre-processed graph)": qref,
+         "INT8 static, MinMax": load("quant_minmax.json"),
+         "INT8 static, Percentile 99.99": load("quant_percentile.json"),
+         "INT8 static, Entropy": load("quant_entropy.json"),
+         "INT8 dynamic (weights only)": load("quant_dynamic.json")}
+for label, q in qrows.items():
+    d = "—" if q is qref else f"{q['score']['mAP'] - qref['score']['mAP']:+.4f}"
+    want = (f"| {label} | {q['score']['mAP']:.4f} | {d} | {q['latency_ms']['1t']:.2f} | {q['latency_ms']['4t']:.2f} | "
+            f"{q['bytes'] / 1e6:.2f} | {q['score']['vis_recall']['0.0-0.5']:.3f} |")
+    check(f"RESULTS quant row {label}", want in res_lines, want)
+
 print(f"\n{'FAILED: ' + ', '.join(FAILED) if FAILED else 'all passed'}")
 raise SystemExit(1 if FAILED else 0)
