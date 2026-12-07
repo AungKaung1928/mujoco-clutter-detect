@@ -352,5 +352,13 @@ for label, k in (("mAP@[.5:.95]", "mAP"), ("AP50", "AP50"), ("AP75", "AP75")):
     want = f"| {label} | {bh[k]:.4f} | {det_cell} | {dh[k] - bh[k]:+.3f} |"
     check(f"RESULTS det vs classical {label}", want in res_lines, want)
 
+print("docs/RESULTS.md classical baselines table (runs/baseline_{easy,hard}.json)")
+cells = [[c.strip().strip("*") for c in l.strip().strip("|").split("|")] for l in res_lines if l.startswith("| ")]
+for regime in ("easy", "hard"):
+    for method, x in load(f"baseline_{regime}.json").items():
+        want = [method, regime, f"{x['mAP']:.4f}", f"{x['AP50']:.4f}", f"{x['AP75']:.4f}", f"{x['agnostic_mAP']:.4f}",
+                f"{x['det_rate']:.4f}", f"{x['ms_per_img']:.2f}"]
+        check(f"RESULTS classical {method} {regime}", want in cells, want)
+
 print(f"\n{'FAILED: ' + ', '.join(FAILED) if FAILED else 'all passed'}")
 raise SystemExit(1 if FAILED else 0)
