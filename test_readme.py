@@ -366,5 +366,19 @@ for label, k in (("≥ 0.9", "0.9-1.0"), ("0.5 – 0.9", "0.5-0.9"), ("< 0.5", "
     want = [label, f"{vn[k]}", f"{bh['vis_recall'][k]:.3f}", f"{dh['vis_recall'][k]:.3f}"]
     check(f"RESULTS visibility row {label}", want in cells, want)
 
+print("docs/RESULTS.md pruning table (runs/prune_{25,50}.json, onnx.json)")
+pr = {25: load("prune_25.json"), 50: load("prune_50.json")}
+fw = load("onnx.json")
+prows = [["full (step 3)", f"{pr[25]['params_base']:,}", f"{pr[25]['macs_base'] / 1e6:.1f} M",
+          f"{pr[25]['score_base']['mAP']:.4f}", "—", f"{fw['latency_ms']['onnxrt_1t']:.2f}", f"{fw['bytes'] / 1e6:.2f}"]]
+for r, p in pr.items():
+    prows.append([f"pruned {r}%, global", f"{p['params']:,}", f"{p['macs'] / 1e6:.1f} M", f"{p['score_before_finetune']['mAP']:.4f}",
+                  f"{p['score']['mAP']:.4f}", f"{p['latency_ms']['onnxrt_1t']:.2f}", f"{p['bytes'] / 1e6:.2f}"])
+for r, p in pr.items():
+    prows.append([f"pruned {r}% + INT8", f"{p['params']:,}", f"{p['macs'] / 1e6:.1f} M", "—", f"{p['int8']['score']['mAP']:.4f}",
+                  f"{p['int8']['latency_ms']['onnxrt_1t']:.2f}", f"{p['int8']['bytes'] / 1e6:.2f}"])
+for want in prows:
+    check(f"RESULTS pruning row {want[0]}", want in cells, want)
+
 print(f"\n{'FAILED: ' + ', '.join(FAILED) if FAILED else 'all passed'}")
 raise SystemExit(1 if FAILED else 0)
