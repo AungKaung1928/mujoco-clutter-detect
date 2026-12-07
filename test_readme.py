@@ -68,7 +68,16 @@ for prefix, want in expected.items():
     got = row(prefix)[:4]
     check(prefix, got == want, f"README {got} vs JSON {want}")
 
+mb = {"fp32, ONNX Runtime": onnx["bytes"], "INT8 static, MinMax": mm["bytes"], "INT8 dynamic": dyn["bytes"],
+      "pruned 25 % channels": p25["bytes"], "pruned 50 % channels": p50["bytes"],
+      "pruned 50 % + INT8": p50["int8"]["bytes"]}
+for prefix, n in mb.items():
+    check(f"{prefix}: MB column", row(prefix)[4] == f"{n / 1e6:.2f}", f"README {row(prefix)[4]} vs bytes {n}")
+for prefix, p in (("pruned 25 % channels", p25), ("pruned 50 % channels", p50)):
+    check(f"{prefix}: fine-tune epochs", any(l.startswith(f"| {prefix}, fine-tuned {p['finetune']['epochs']} ep |") for l in README_LINES))
+
 print("claims next to the table")
+check("decode time next to the table", f"add {onnx['decode_ms']:.2f} ms decode for end to end" in README_LINES[6])
 mm_line = next(l for l in README_LINES if l.startswith("| INT8 static, MinMax"))
 check("MinMax = Entropy (same SHA-256)", mm["sha256"] == ent["sha256"] and "same SHA-256" in mm_line)
 
