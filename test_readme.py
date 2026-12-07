@@ -345,5 +345,12 @@ for label, q in qrows.items():
             f"{q['bytes'] / 1e6:.2f} | {q['score']['vis_recall']['0.0-0.5']:.3f} |")
     check(f"RESULTS quant row {label}", want in res_lines, want)
 
+print("docs/RESULTS.md detector vs classical table (det_hard_none.json, baseline_hard.json)")
+dh, bh = load("det_hard_none.json"), load("baseline_hard.json")["bgsub+ws"]
+for label, k in (("mAP@[.5:.95]", "mAP"), ("AP50", "AP50"), ("AP75", "AP75")):
+    det_cell = f"**{dh[k]:.4f}**" if k == "mAP" else f"{dh[k]:.4f}"
+    want = f"| {label} | {bh[k]:.4f} | {det_cell} | {dh[k] - bh[k]:+.3f} |"
+    check(f"RESULTS det vs classical {label}", want in res_lines, want)
+
 print(f"\n{'FAILED: ' + ', '.join(FAILED) if FAILED else 'all passed'}")
 raise SystemExit(1 if FAILED else 0)

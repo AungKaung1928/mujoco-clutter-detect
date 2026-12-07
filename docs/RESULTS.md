@@ -431,7 +431,7 @@ Encode and decode were verified as exact inverses *before* any training, the sam
 
 | metric | classical `bgsub+ws` | detector | change |
 |---|---|---|---|
-| mAP@[.5:.95] | 0.5322 | **0.9107** | +0.379 |
+| mAP@[.5:.95] | 0.5322 | **0.9107** | +0.378 |
 | AP50 | 0.6979 | 0.9899 | +0.292 |
 | AP75 | 0.5637 | 0.9896 | +0.426 |
 | class-agnostic mAP | 0.6108 | 0.9099 | +0.299 |
