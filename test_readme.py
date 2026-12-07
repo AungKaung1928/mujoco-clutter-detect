@@ -360,5 +360,11 @@ for regime in ("easy", "hard"):
                 f"{x['det_rate']:.4f}", f"{x['ms_per_img']:.2f}"]
         check(f"RESULTS classical {method} {regime}", want in cells, want)
 
+print("docs/RESULTS.md recall by visible fraction (det_hard_none.json, baseline_hard.json bgsub+ws, quant_minmax.json counts)")
+vn = load("quant_minmax.json")["score"]["vis_n"]
+for label, k in (("≥ 0.9", "0.9-1.0"), ("0.5 – 0.9", "0.5-0.9"), ("< 0.5", "0.0-0.5")):
+    want = [label, f"{vn[k]}", f"{bh['vis_recall'][k]:.3f}", f"{dh['vis_recall'][k]:.3f}"]
+    check(f"RESULTS visibility row {label}", want in cells, want)
+
 print(f"\n{'FAILED: ' + ', '.join(FAILED) if FAILED else 'all passed'}")
 raise SystemExit(1 if FAILED else 0)
