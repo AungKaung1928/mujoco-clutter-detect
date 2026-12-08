@@ -11,6 +11,7 @@ val split and rely on the fact that a metric with known inputs has known outputs
 
 If any of those is off, the number a detector produces later is meaningless.
 """
+import json
 import time
 
 import numpy as np
@@ -48,17 +49,18 @@ def run(name, dets, expect=None):
 
 
 print("identity and noise")
-run("ground truth as detections", as_dets(gts), expect=1.0)
+OUT = {"n_img": n_img, "n_obj": len(gts), "shift": {}, "keep": {}}
+OUT["gt"] = float(run("ground truth as detections", as_dets(gts), expect=1.0)["mAP"])
 
 d = gts.copy()
 d[:, 1] = rng.permutation(d[:, 1])
-run("correct boxes, shuffled classes", as_dets(d))
+OUT["shuffled"] = float(run("correct boxes, shuffled classes", as_dets(d))["mAP"])
 
 d = gts.copy()
 lo = np.array([0, 0, 0, 0], np.float64)
 d[:, 2:6] = rng.uniform(0, meta["img_size"], size=(len(d), 4))
 d[:, 2:6] = np.hstack([np.minimum(d[:, 2:4], d[:, 4:6]), np.maximum(d[:, 2:4], d[:, 4:6])])
-run("random boxes, correct classes", as_dets(d))
+OUT["random"] = float(run("random boxes, correct classes", as_dets(d))["mAP"])
 
 print("\ncontrolled degradation: shift every box by d pixels")
 print("  a w-wide box shifted by d has IoU (w-d)/(w+d); median w here is 28 px")
@@ -67,6 +69,7 @@ for shift in (0, 1, 2, 4, 7, 12):
     d[:, [2, 4]] += shift
     pred = (28 - shift) / (28 + shift)
     r = ap.evaluate(as_dets(d), gts)
+    OUT["shift"][str(shift)] = {"mAP": float(r["mAP"]), "AP50": float(r["AP50"])}
     print(f"    shift {shift:2d} px   predicted IoU {pred:.3f}   "
           f"mAP {r['mAP']:.4f}   AP50 {r['AP50']:.4f}")
 
@@ -75,8 +78,12 @@ for frac in (1.0, 0.75, 0.5, 0.25):
     k = int(len(gts) * frac)
     sel = rng.permutation(len(gts))[:k]
     r = ap.evaluate(as_dets(gts[sel]), gts)
+    OUT["keep"][str(frac)] = float(r["mAP"])
     print(f"    keep {frac:4.0%}   mAP {r['mAP']:.4f}   "
           f"recall {np.nanmean(r['recall']):.4f}")
+
+with open("runs/sanity_ap.json", "w") as f:      # the docs/RESULTS.md tables (test_readme.py)
+    json.dump(OUT, f, indent=1)
 
 print("\nscore ordering: identical detection sets, only the ranking differs")
 # ground truth plus an equal number of random false positives. The set of boxes

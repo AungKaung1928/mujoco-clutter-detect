@@ -307,5 +307,19 @@ claim = (f"INT8 is {min(fast):.0f}–{max(fast):.0f} % faster than the classical
          f"but end to end on one thread it is {min(slow):.0f}–{max(slow):.0f} % slower")
 check("re-timing ranges", claim in text and min(slow) > 0, f"RESULTS must contain {claim!r}")
 
+# AP sanity tables (docs/RESULTS.md) against runs/sanity_ap.json (written by sanity_ap.py)
+sa = load("sanity_ap.json")
+k = sa["keep"]
+for want in (f"**End-to-end on `hard/val`** ({sa['n_img']} images, {sa['n_obj']} objects).",
+             f"| ground truth fed back as detections | **{sa['gt']:.4f}** | exactly 1 |",
+             f"| correct boxes, classes shuffled | {sa['shuffled']:.4f} |",
+             f"| random boxes, correct classes | {sa['random']:.4f} | 0 |",
+             f"| keep 75% / 50% / 25% of the hits | {k['0.75']:.4f} / {k['0.5']:.4f} / {k['0.25']:.4f} |"):
+    check(f"sanity {want[:40]}", any(want in line for line in LINES), f"RESULTS must contain {want!r}")
+for d in ("0", "2", "4", "7", "12"):
+    r = sa["shift"][d]
+    want = f"| {d} px | {(28 - int(d)) / (28 + int(d)):.3f} | {r['mAP']:.4f} | {r['AP50']:.4f} |"
+    check(f"sanity shift {d} px", want in LINES, f"RESULTS must contain {want!r}")
+
 print(f"\n{'FAILED: ' + ', '.join(FAILED) if FAILED else 'all passed'}")
 raise SystemExit(1 if FAILED else 0)
