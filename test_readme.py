@@ -381,6 +381,9 @@ for want in prows:
     check(f"RESULTS pruning row {want[0]}", want in cells, want)
 
 # "How it works" names the model size; the tracked checkpoint's count is the source
+import common as C  # noqa: E402  (numpy only)
+# gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
+check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)
 check("How it works: detector params", f"`detector.py`: {round(det['params'] / 1000)}k-parameter" in " ".join(LINES), det["params"])
 
 print(f"\n{'FAILED: ' + ', '.join(FAILED) if FAILED else 'all passed'}")
