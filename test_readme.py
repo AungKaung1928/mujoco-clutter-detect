@@ -380,5 +380,8 @@ for r, p in pr.items():
 for want in prows:
     check(f"RESULTS pruning row {want[0]}", want in cells, want)
 
+# "How it works" names the model size; the tracked checkpoint's count is the source
+check("How it works: detector params", f"`detector.py`: {round(det['params'] / 1000)}k-parameter" in " ".join(LINES), det["params"])
+
 print(f"\n{'FAILED: ' + ', '.join(FAILED) if FAILED else 'all passed'}")
 raise SystemExit(1 if FAILED else 0)
