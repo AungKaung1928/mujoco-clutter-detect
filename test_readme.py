@@ -203,7 +203,10 @@ claims = (f"same ORT {co['ort']} as the Python wheel",
           f"{co['images_with_tie_at_k']} of 200 images have a tie",
           f"model only: C++ {cp['model_ms']:.3f} ms, Python {pp['model_ms']:.3f} ms",
           f"End to end: C++ {cp['e2e_ms']:.3f} ms, Python {pp['e2e_ms']:.3f} ms; decode alone is {cp['decode_ms']:.3f} ms",
-          f"drops from {pp['e2e_ms'] - pp['model_ms']:.2f} ms to {cp['e2e_ms'] - cp['model_ms']:.2f} ms")
+          f"drops from {pp['e2e_ms'] - pp['model_ms']:.2f} ms to {cp['e2e_ms'] - cp['model_ms']:.2f} ms",
+          "An untracked repeat run gave",
+          f"p99 is {min(co[s][k] for s in ('cpp_ms_p99', 'python_ms_p99') for k in ('model_ms', 'e2e_ms')):.1f}–"
+          f"{max(co[s][k] for s in ('cpp_ms_p99', 'python_ms_p99') for k in ('model_ms', 'e2e_ms')):.1f} ms on both sides")
 check("C++ detector paragraph", all(c in text for c in claims) and par["max_abs_diff"] == 0
       and par["class_mismatch"] == par["index_mismatch"] == 0, f"README must contain {claims}")
 
