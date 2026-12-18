@@ -315,6 +315,15 @@ slow = [100 * (med(r, "int8 end to end") / med(r, "classical bgsub+ws") - 1) for
 claim = (f"INT8 is {min(fast):.0f}–{max(fast):.0f} % faster than the classical pipeline as a model, "
          f"but end to end on one thread it is {min(slow):.0f}–{max(slow):.0f} % slower")
 check("re-timing ranges", claim in text and min(slow) > 0, f"RESULTS must contain {claim!r}")
+r0, r2, r3 = ev
+loads = [load(f"edge_vs_classical{x}.json")["load1"] for x in ("_r2", "_r3")]
+for want in (f"classical {med(r0, 'classical bgsub+ws'):.2f} ms, INT8 model only {med(r0, 'int8 model'):.2f} ms, "
+             f"INT8 end to end (normalise, model, decode, threshold) {med(r0, 'int8 end to end'):.2f} ms, "
+             f"fp32 model {med(r0, 'fp32 model'):.2f} ms",
+             f"load {loads[0]:.2f} / {loads[1]:.2f}): classical {med(r2, 'classical bgsub+ws'):.2f} / "
+             f"{med(r3, 'classical bgsub+ws'):.2f} ms, INT8 model {med(r2, 'int8 model'):.2f} / {med(r3, 'int8 model'):.2f} ms, "
+             f"INT8 end to end {med(r2, 'int8 end to end'):.2f} / {med(r3, 'int8 end to end'):.2f} ms"):
+    check(f"re-timing runs {want[:30]}", want in text, f"RESULTS must contain {want!r}")
 
 # AP sanity tables (docs/RESULTS.md) against runs/sanity_ap.json (written by sanity_ap.py)
 sa = load("sanity_ap.json")
