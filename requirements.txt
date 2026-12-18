@@ -7,5 +7,5 @@ opencv-python-headless==5.0.0.93
 onnx
 onnxruntime==1.23.2
 matplotlib
-pillow
+pillow>=12.3.0   # Pillow 9.0.1 drops EXIF written through Exif.get_ifd (test_prep_real fails); measured on 12.3.0
 tqdm
