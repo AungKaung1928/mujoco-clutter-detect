@@ -366,6 +366,13 @@ for label, k in (("≥ 0.9", "0.9-1.0"), ("0.5 – 0.9", "0.5-0.9"), ("< 0.5", "
     want = [label, f"{vn[k]}", f"{bh['vis_recall'][k]:.3f}", f"{dh['vis_recall'][k]:.3f}"]
     check(f"RESULTS visibility row {label}", want in cells, want)
 
+# docs/RESULTS.md opening line: fp32 end to end at 8 threads = ONNX Runtime model time + decode (runs/onnx.json)
+e2e8 = onnx["latency_ms"]["onnxrt_8t"] + onnx["decode_ms"]
+check("RESULTS opening: fp32 end to end, 8 threads",
+      onnx["mAP_torch"] == onnx["mAP_onnx"] and
+      f"fp32 end to end on 8 threads: **{e2e8:.2f} ms** against the classical {onnx['classical_ms']:.2f} ms, mAP identical "
+      f"through ONNX Runtime ({onnx['mAP_onnx']:.4f} on the same 500 images)" in "\n".join(LINES))
+
 print("docs/RESULTS.md pruning table (runs/prune_{25,50}.json, onnx.json)")
 pr = {25: load("prune_25.json"), 50: load("prune_50.json")}
 fw = load("onnx.json")
