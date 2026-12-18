@@ -214,7 +214,9 @@ print("C++ vs classical (runs/cpp_ort_classical*.json)")
 cc = [load(f"cpp_ort_classical{s}.json") for s in ("", "_r2", "_r3")]
 trio = lambda k: " / ".join(f"{r[k]['e2e_ms']:.3f}" for r in cc)
 claims = (f"C++ INT8 end to end {trio('cpp_ms_p50')} ms, classical {trio('classical_ms_p50')} ms, "
-          f"Python INT8 end to end {trio('python_ms_p50')} ms",)
+          f"Python INT8 end to end {trio('python_ms_p50')} ms",
+          f"(load {min(r['load1'] for r in cc):.1f}–{max(r['load1'] for r in cc):.1f})",
+          f"at {mm['score']['mAP']:.2f} against {base['bgsub+ws']['mAP']:.2f} mAP")
 check("C++ vs classical paragraph", all(c in text for c in claims)
       and all(r["cpp_ms_p50"]["e2e_ms"] < r["classical_ms_p50"]["e2e_ms"] < r["python_ms_p50"]["e2e_ms"] for r in cc)
       and all(r["parity"]["max_abs_diff"] == 0 for r in cc), f"README must contain {claims}")
