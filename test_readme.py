@@ -691,6 +691,11 @@ for want in [f"timed in one process with decode included it is {ev['int8 end to 
              f"timed twice, and the {qm['latency_ms']['1t']:.2f} against {qe['latency_ms']['1t']:.2f} ms is"]:
     check(f"RESULTS repeat {want[:30]}", want in text2b, want)
 
+# docs/RESULTS.md C++ paragraph: load range of the three taskset runs (cpp_ort_classical_r4..r6.json)
+lr = [r["load1"] for r in c6[3:]]
+want = f"Three more on 2026-11-23 at load {min(lr):.1f}–{max(lr):.1f}, `taskset -c 2`"
+check("RESULTS C++ taskset runs load range", want in text2b, want)
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)
