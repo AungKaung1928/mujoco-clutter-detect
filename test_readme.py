@@ -436,6 +436,13 @@ for c in C.CLASSES:
     want = [c, f"{w['ap_per_class'][C.CLASSES.index(c)]:.3f}"]
     check(f"RESULTS 2b per-class {c}", want in cells, want)
 
+# docs/RESULTS.md step 2b finding 4 + cost (baseline_hard.json bgsub+ws, quant_minmax.json counts)
+for label, k in (("≥ 0.9", "0.9-1.0"), ("0.5 – 0.9", "0.5-0.9"), ("< 0.5", "0.0-0.5")):
+    want = [label, f"{vn[k]}", f"{w['vis_recall'][k]:.3f}"]
+    check(f"RESULTS 2b visibility row {label}", want in cells, want)
+want = f"**Cost:** {w['ms_per_img']:.2f} ms/img for the full pipeline, single-threaded."
+check("RESULTS 2b cost", want in text2b, want)
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)
