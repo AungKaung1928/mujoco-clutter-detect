@@ -735,7 +735,7 @@ is what happens when the activations are bounded and not heavy-tailed. Only
 Percentile produced a different graph.
 
 How repeatable is a latency row: the same INT8 file, timed in three fresh
-processes later the same night on the same box, gave 1.36, 1.44 and 1.80 ms,
+processes later the same night on the same box (those runs are not tracked in `runs/`), gave 1.36, 1.44 and 1.80 ms,
 while the fp32 graph gave 3.72, 3.96 and 4.51 ms in the same three runs. The
 ratio held at 2.5 to 2.75x. Every number in the table is one sample of 200
 images taken in one quiet window, so treat the ratio as the result and ignore
