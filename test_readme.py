@@ -637,6 +637,21 @@ check("RESULTS pruning: scores before fine-tuning", want in text2b, want)
 want = f"Pruned 50 % + INT8 reaches {p50['int8']['latency_ms']['onnxrt_1t']:.2f} ms, under 10 % faster than static INT8 alone"
 check("RESULTS pruning: 50 % + INT8", want in text2b and p50["int8"]["latency_ms"]["onnxrt_1t"] > 0.9 * qm["latency_ms"]["1t"], want)
 
+# docs/RESULTS.md step 7 prose (real_hope.json, real_hope_onnx.json)
+hh = hope["models"]["det_hard_none.pt"]
+ho = load("real_hope_onnx.json")["models"]
+dmax = max(abs(ho[m][k] - hh[k]) for m in ho if "int8" in m for k in ("mAP", "agnostic_mAP"))
+want = (f"(mAP {ho['detector.onnx']['mAP']:.4f}), static INT8 (calibrated on sim images only) gives "
+        f"{ho['detector_int8_minmax.onnx']['mAP']:.4f} and dynamic INT8 {ho['detector_int8_dynamic.onnx']['mAP']:.4f}.")
+check("RESULTS step 7 ONNX/INT8 on photos", want in text2b and ho["detector.onnx"] == ho["det_hard_none.pt"], want)
+for want in [f"class-agnostic recall@0.5 is {hh['agnostic_recall50']:.3f} for `hard`",
+             f"most of the way down to the photos' {hh['agnostic_mAP']:.4f}, so `texl`",
+             f"Objects come out at a median {hope['object_px_median']} px",
+             f"the crop is the full {hope['crop_px'][0]:,} px"]:
+    check(f"RESULTS step 7 {want[:30]}", want in text2b, want)
+check("RESULTS step 7: INT8 moves real-photo mAP by at most 0.0004",
+      "INT8 moves real-photo mAP by at most 0.0004" in text2b and round(dmax, 4) <= 0.0004, dmax)
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)
