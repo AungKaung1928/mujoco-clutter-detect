@@ -580,6 +580,18 @@ for c in C.CLASSES:
 want = ["spread", f"**{spread(bh['ap_per_class']):.3f}**", f"**{spread(dh['ap_per_class']):.3f}**"]
 check("RESULTS step 3 per-class spread", [c.strip("*") for c in want] in cells, want)
 
+# docs/RESULTS.md step 3 finding 3 (sanity_ap.json 4 px shift) and step 4 full-budget comparison (det_easy_none.json vs ablation.json easy/none)
+s4 = load("sanity_ap.json")["shift"]["4"]
+want = f"a uniform 4 px error leaves AP50 at {s4['AP50']:.3f} while mAP has already fallen to {s4['mAP']:.3f}"
+check("RESULTS step 3 finding 3: 4 px shift", want in text2b, want)
+de, ae = load("det_easy_none.json"), ab["easy/none"]
+for want in [f"scores {de['mAP']:.4f} on `easy` and **{de['cross']['mAP']:.4f}** on `hard`; `hard/none` scores {dh['mAP']:.4f} on `hard`.",
+             f"fixed appearance scores {ae['mAP']:.2f} on what it saw and **{ae['cross']['mAP']:.2f}** when",
+             f"saw {round(100 * (de['n_fit'] / ae['n_fit'] - 1))}% more images and {round(100 * (de['epochs'] / ae['epochs'] - 1))}% more epochs than the ablation cell and gained "
+             f"+{de['mAP'] - ae['mAP']:.3f} on `easy` — and **+{de['cross']['mAP'] - ae['cross']['mAP']:.3f}** on `hard`, "
+             f"from {ae['cross']['mAP']:.3f} to {de['cross']['mAP']:.3f}."]:
+    check(f"RESULTS step 4 {want[:30]}", want in text2b, want)
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)

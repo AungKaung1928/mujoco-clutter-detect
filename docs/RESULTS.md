@@ -558,7 +558,7 @@ nothing needed to be.
 
 **6. More data does not close an appearance gap.** The full-budget `easy/none`
 model saw 75% more images and 67% more epochs than the ablation cell and gained
-+0.027 on `easy` — and **+0.033** on `hard`, from 0.147 to 0.180. Coverage of the
++0.026 on `easy` — and **+0.033** on `hard`, from 0.147 to 0.180. Coverage of the
 distribution is what transfers, not the number of samples drawn from the wrong
 one. When a model fails out of distribution, "collect more data" is only the
 right answer if the new data comes from somewhere new.
