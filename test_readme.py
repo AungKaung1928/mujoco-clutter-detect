@@ -609,6 +609,17 @@ for want in [f"(Entropy took {qe['quantize_s']:.1f} s against MinMax's {qm['quan
     check(f"RESULTS calibration {want[:30]}", want in text2b, want)
 check("RESULTS calibration: box carries most of the percentile drop", max(qp["ap_drop_per_class"]) == qp["ap_drop_per_class"][bi])
 
+# docs/RESULTS.md step 1 scene table: placement and object-size ranges read from the generator source
+fn = gen_src[gen_src.index("def sample_object"):gen_src.index("return cls,")]
+pairs = [tuple(map(float, m)) for m in re.findall(r"rng.uniform\(([\d.]+), ([\d.]+)\)", fn)]
+mult = re.search(r"hy = hx \* rng.uniform\(([\d.]+), ([\d.]+)\)", fn).groups()
+sizes = [p for p in pairs if p != tuple(map(float, mult))]
+lo, hi = min(a for a, _ in sizes), max(b for _, b in sizes)  # box y = hx x 1.15 tops out at 0.04025, same 3 dp
+want = f"| object size | {lo:.3f}–{hi:.3f} m half-extent (box y = x × {float(mult[0]):.2f}–{float(mult[1]):.2f}) |"
+check("RESULTS step 1 object size = gen_dataset.sample_object", want in LINES, want)
+want = f"| object centres | ±{C.XY_RANGE} m square, ≥ {C.MIN_SEP} m apart |"
+check("RESULTS step 1 object centres = common.py", want in LINES, want)
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)

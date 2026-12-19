@@ -81,7 +81,7 @@ per scene instead of 4.7.
 |---|---|
 | table plane | z = 0, half-size 1.5 m |
 | object centres | ±0.12 m square, ≥ 0.075 m apart |
-| object size | 0.018–0.035 m half-extent |
+| object size | 0.018–0.040 m half-extent (box y = x × 0.85–1.15) |
 | image | 192 × 192 RGB |
 | regimes | `easy` (fixed appearance) / `hard` (randomised hue, table, light) |
 
