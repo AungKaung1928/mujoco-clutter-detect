@@ -291,7 +291,7 @@ step 2b's classical baseline needs a *real* score and not a constant 1.0.
   is "small" and the stratification would carry no information. Terciles at 25.5
   and 31.9 px show what a single number hides: a uniform 3 px shift costs
   mAP 0.517 on the smallest third against 0.701 on the largest, because IoU is
-  scale-relative.
+  scale-relative (printed by `sanity_ap.py`; not saved in `runs/sanity_ap.json`).
 - **Visibility bands report recall, not AP.** A visibility band can be applied to
   ground truth but not to a detection — the detector never says how occluded it
   thought an object was. So unmatched detections cannot be attributed to a band,
