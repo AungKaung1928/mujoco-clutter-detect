@@ -676,6 +676,10 @@ for want in [f"Detection rate falls to {ab['easy/none']['cross']['det_rate']:.2f
              f"The {p25['macs_base'] / 1e6:.1f} M MACs and {p25['params_base']:,} parameters are counted"]:
     check(f"RESULTS cross-ref {want[:30]}", want in text2b, want)
 
+# docs/RESULTS.md ablation wall time (runs/log_ablation.txt last line)
+tot = re.search(r"total ([\d.]+) min", open(os.path.join(HERE, "runs", "log_ablation.txt"), encoding="utf-8").read()).group(1)
+check("RESULTS ablation wall time", f"survive. {tot} minutes" in text2b and f"**Cost.** {tot} min for eight cells." in text2b, tot)
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)
