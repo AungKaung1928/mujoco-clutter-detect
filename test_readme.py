@@ -592,6 +592,13 @@ for want in [f"scores {de['mAP']:.4f} on `easy` and **{de['cross']['mAP']:.4f}**
              f"from {ae['cross']['mAP']:.3f} to {de['cross']['mAP']:.3f}."]:
     check(f"RESULTS step 4 {want[:30]}", want in text2b, want)
 
+# docs/RESULTS.md step 5: subset note, finding 4, idle re-run of finding 5 (onnx.json, det_hard_none.json, baseline_hard.json)
+for want in [f"({onnx['mAP_onnx']:.4f} is on a 500-image subset; the {dh['mAP']:.4f} in step 3 is the full 2000.",
+             f"{e2e8:.2f} ms vs {onnx['classical_ms']:.2f} ms end to end, with mAP {onnx['mAP_onnx']:.2f} vs {w['mAP']:.2f}.",
+             f"re-run idle the next morning: **{lt['onnxrt_8t']:.3f}** and **{lt['torch_eager_8t']:.3f}** — "
+             f"{round(100 * (1 - lt['onnxrt_8t'] / 1.225))}% and {round(100 * (1 - lt['torch_eager_8t'] / 3.773))}% faster."]:
+    check(f"RESULTS step 5 {want[:30]}", want in text2b, want)
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)

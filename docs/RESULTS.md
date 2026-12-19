@@ -646,7 +646,7 @@ architecture, on a single thread. Both halves of that sentence are the result.
 
 **5. The first measurement was thrown away, and why is the most reusable finding
 here.** Step 5 first ran unattended at 14:06 on 2026-09-05, immediately after the
-96-minute ablation, and recorded ORT-8t **1.225 ms** and eager-8t **3.773 ms**. Same
+96-minute ablation, and recorded ORT-8t **1.225 ms** and eager-8t **3.773 ms** (that run is not tracked in `runs/`). Same
 weights, same code, same box, re-run idle the next morning: **1.014** and **2.750** —
 17% and 27% faster. The classical baseline moved 5% in the same comparison.
 
