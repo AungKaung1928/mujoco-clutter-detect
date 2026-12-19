@@ -415,8 +415,28 @@ check("RESULTS finding 5: size terciles", f5 in text3, f5)
 f5b = f"residual {st[2][1] - st[0][1]:.3f} spread"
 check("RESULTS finding 5: tercile spread", f5b in text3, f5b)
 
-# "How it works" names the model size; the tracked checkpoint's count is the source
+# docs/RESULTS.md step 2b findings 2-3 (runs/baseline_{easy,hard}.json)
 import common as C  # noqa: E402  (numpy only)
+be, bhh = load("baseline_easy.json"), load("baseline_hard.json")
+text2b = " ".join(" ".join(LINES).split())
+o_e, o_h = be["otsu"], bhh["otsu"]
+for want in [f"Under `easy` it scores mAP {o_e['mAP']:.3f}.",
+             f"mAP **{o_h['mAP']:.3f}**, a {o_e['mAP'] / o_h['mAP']:.1f}× collapse, detection rate {o_h['det_rate']:.3f}.",
+             f"(box {o_h['ap_per_class'][C.CLASSES.index('box')]:.3f})"]:
+    check(f"RESULTS 2b finding 2 {want[:30]}", want in text2b, want)
+for m in ("bgsub", "bgsub+ws"):
+    e, h = be[m]["mAP"], bhh[m]["mAP"]
+    want = f"{round(100 * (1 - h / e))}% (`{m}`, {e:.3f} → {h:.3f})"
+    check(f"RESULTS 2b degradation {m}", want in text2b, want)
+w = bhh["bgsub+ws"]
+want = (f"class-agnostic AP50 **{w['agnostic_AP50']:.3f}** against class-aware AP50 **{w['AP50']:.3f}**. "
+        f"The boxes are in the right place; the label on them is wrong {round(100 * (1 - w['AP50'] / w['agnostic_AP50']))}% of the time.")
+check("RESULTS 2b finding 3 agnostic vs aware", want in text2b, want)
+for c in C.CLASSES:
+    want = [c, f"{w['ap_per_class'][C.CLASSES.index(c)]:.3f}"]
+    check(f"RESULTS 2b per-class {c}", want in cells, want)
+
+# "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)
 check("How it works: detector params", f"`detector.py`: {round(det['params'] / 1000)}k-parameter" in " ".join(LINES), det["params"])
