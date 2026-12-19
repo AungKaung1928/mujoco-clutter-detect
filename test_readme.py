@@ -718,6 +718,11 @@ check("RESULTS 2b occlusion shares", want in text2b, want)
 want = f"the classical pipeline's {onnx['classical_ms']:.2f} ms as a dashed line"
 check("RESULTS edge-curve figure classical line", want in text2b, want)
 
+# docs/RESULTS.md step 7: class collapse above score 0.3 (real_hope.json, hard model)
+bc = hh["dets_above_0.3_by_class"]
+want = f"above score 0.3 the `hard` model calls {bc['box']} of {sum(bc.values())} detections `box`"
+check("RESULTS step 7 box collapse", want in text2b, want)
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)
