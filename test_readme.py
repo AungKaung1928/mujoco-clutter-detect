@@ -680,6 +680,11 @@ for want in [f"Detection rate falls to {ab['easy/none']['cross']['det_rate']:.2f
 tot = re.search(r"total ([\d.]+) min", open(os.path.join(HERE, "runs", "log_ablation.txt"), encoding="utf-8").read()).group(1)
 check("RESULTS ablation wall time", f"survive. {tot} minutes" in text2b and f"**Cost.** {tot} min for eight cells." in text2b, tot)
 
+# docs/RESULTS.md quotes the sim's median object size twice (step 1 stats, step 7 scale check); no runs/ file holds it, so the two must agree
+m1 = re.search(r"([\d.]+) px, p5 [\d.]+, p95 [\d.]+ — small objects", text2b)
+m7 = re.search(r"the sim's own size \(([\d.]+) px\)", text2b)
+check("RESULTS sim median object size: step 1 = step 7", m1 and m7 and m1.group(1) == m7.group(1), (m1 and m1.group(1), m7 and m7.group(1)))
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)
