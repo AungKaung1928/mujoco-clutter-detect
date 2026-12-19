@@ -339,10 +339,13 @@ silently inflated.
 
 **1. A repair applied to something that is not broken is damage.**
 
+The numbers in this finding come from a development run on `val` whose output is not
+tracked in `runs/`, so `test_readme.py` does not re-check them.
+
 `bgsub` alone leaves a *bimodal* error distribution: 47.3% of objects recovered at
 IoU ≥ 0.9, and 38.6% below 0.5 because touching objects merge into one region. The
 obvious fix — distance-transform watershed — made things worse when applied to
-every region (development run on `val`; its output is not tracked in `runs/`, so `test_readme.py` does not re-check this table):
+every region:
 
 | | reg/img | det rate | agnostic mAP | IoU ≥ 0.9 | IoU < 0.5 |
 |---|---|---|---|---|---|
