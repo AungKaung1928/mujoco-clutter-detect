@@ -563,6 +563,23 @@ for want in [f"The classical {onnx['classical_ms']:.2f} ms and the INT8 {qm['lat
              f"The accuracy gap ({qm['score']['mAP']:.2f} vs {w['mAP']:.2f} mAP) is unchanged."]:
     check(f"RESULTS re-timing note {want[:30]}", want in text2b, want)
 
+# docs/RESULTS.md step 3 table: remaining rows, latency footnote, per-class table (det_hard_none.json, baseline_hard.json, onnx.json)
+for label, k in (("class-agnostic mAP", "agnostic_mAP"), ("detection rate @.5", "det_rate")):
+    want = f"| {label} | {bh[k]:.4f} | {dh[k]:.4f} | {dh[k] - bh[k]:+.3f} |"
+    check(f"RESULTS det vs classical {label}", want in res_lines, want)
+want = f"| latency | **{bh['ms_per_img']:.2f} ms** | {dh['ms_per_img']:.2f} ms | {dh['ms_per_img'] / bh['ms_per_img']:.1f}× *slower* |"
+check("RESULTS det vs classical latency", want in res_lines, want)
+eager8 = lt["torch_eager_8t"] + onnx["decode_ms"]
+want = (f"{onnx['classical_ms']:.2f} ms against {eager8:.2f} ms (eager, 8 threads, decode included), "
+        f"i.e. {eager8 / onnx['classical_ms']:.1f}× slower, not {dh['ms_per_img'] / bh['ms_per_img']:.1f}×.")
+check("RESULTS step 3 latency footnote", want in text2b, want)
+for c in C.CLASSES:
+    i = C.CLASSES.index(c)
+    want = [c, f"{bh['ap_per_class'][i]:.3f}", f"{dh['ap_per_class'][i]:.3f}"]
+    check(f"RESULTS step 3 per-class {c}", want in cells, want)
+want = ["spread", f"**{spread(bh['ap_per_class']):.3f}**", f"**{spread(dh['ap_per_class']):.3f}**"]
+check("RESULTS step 3 per-class spread", [c.strip("*") for c in want] in cells, want)
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)
