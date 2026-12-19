@@ -558,6 +558,11 @@ check("RESULTS n = 53 caveat", want in text2b, want)
 want = f"a {C.MIN_SEP} m minimum separation"
 check("RESULTS min separation = common.MIN_SEP", want in text2b, want)
 
+# docs/RESULTS.md re-timing note: the two session numbers it re-checks and the accuracy gap (onnx.json, quant_minmax.json, baseline_hard.json)
+for want in [f"The classical {onnx['classical_ms']:.2f} ms and the INT8 {qm['latency_ms']['1t']:.2f} ms above come from different sessions.",
+             f"The accuracy gap ({qm['score']['mAP']:.2f} vs {w['mAP']:.2f} mAP) is unchanged."]:
+    check(f"RESULTS re-timing note {want[:30]}", want in text2b, want)
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)
