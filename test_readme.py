@@ -711,6 +711,13 @@ mq = qm["measured"]
 want = (f"on the full `hard/val` split ({mq['n_eval']} images), box idle, load average {mq['load1_at_start']:.2f} at start.**")
 check("RESULTS step 6 status line", want in text2b, want)
 
+# docs/RESULTS.md step 2b occlusion shares (quant_minmax.json counts) and the edge-curve figure's classical line (onnx.json)
+want = (f"this dataset has only {round(100 * (vn['0.5-0.9'] + vn['0.0-0.5']) / nv)}% occluded objects and "
+        f"{100 * vn['0.0-0.5'] / nv:.1f}% heavily occluded")
+check("RESULTS 2b occlusion shares", want in text2b, want)
+want = f"the classical pipeline's {onnx['classical_ms']:.2f} ms as a dashed line"
+check("RESULTS edge-curve figure classical line", want in text2b, want)
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)
