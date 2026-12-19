@@ -505,6 +505,16 @@ for want in [f"{eh('none'):.3f} → {eh('photo'):.3f}, still {hn['mAP'] - eh('ph
              f"+{on('easy/geom', 'easy') - on('easy/none', 'easy'):.3f} within `easy`"]:
     check(f"RESULTS ablation finding {want[:25]}", want in text2b, want)
 
+# docs/RESULTS.md runtime table (onnx.json): end to end = model + decode, ratio = classical / end to end
+assert f"vs classical {onnx['classical_ms']:.2f} ms |" in " ".join(LINES)
+for name, key in (("ONNX Runtime", "onnxrt"), ("PyTorch eager", "torch_eager")):
+    for t in (8, 4, 1):
+        m = onnx["latency_ms"][f"{key}_{t}t"]
+        e2e = m + onnx["decode_ms"]
+        x = onnx["classical_ms"] / e2e
+        want = [name, f"{t}", f"{m:.2f}", f"{e2e:.2f}", f"{x:.1f}× faster" if x > 1 else f"{x:.2f}×"]
+        check(f"RESULTS runtime row {name} {t}t", want in cells, want)
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)

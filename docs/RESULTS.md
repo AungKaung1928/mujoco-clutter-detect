@@ -603,7 +603,7 @@ is added to every row because a heatmap is not a detection.
 | PyTorch eager | 4 | 2.54 | 2.72 | 0.78× |
 | PyTorch eager | 8 | 2.75 | 2.93 | 0.73× |
 | ONNX Runtime | 1 | 3.69 | 3.87 | 0.55× |
-| PyTorch eager | 1 | 5.15 | 5.33 | 0.40× |
+| PyTorch eager | 1 | 5.14 | 5.33 | 0.40× |
 
 The classical `bgsub+ws` pipeline was re-timed in the same session: 2.13 ms
 (2.02 ms in step 2b, +5%; it is single-threaded and far less sensitive to the box).
