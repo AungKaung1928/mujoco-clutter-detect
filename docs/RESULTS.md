@@ -180,6 +180,8 @@ Filled in as each step lands.
 ### Step 1 — dataset
 
 Four splits, 192 px, camera `tilt`, generated 2026-09-05. 2.9 GB total.
+Only the `hard/val` row is re-checked by `test_readme.py` (against the evaluation's visibility counts);
+the generation logs behind the other rows are not tracked in `runs/`.
 
 | split | images | objects | obj/img | dropped | occluded <0.9 | <0.5 | img/s |
 |---|---|---|---|---|---|---|---|
