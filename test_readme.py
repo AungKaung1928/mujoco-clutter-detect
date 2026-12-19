@@ -652,6 +652,22 @@ for want in [f"class-agnostic recall@0.5 is {hh['agnostic_recall50']:.3f} for `h
 check("RESULTS step 7: INT8 moves real-photo mAP by at most 0.0004",
       "INT8 moves real-photo mAP by at most 0.0004" in text2b and round(dmax, 4) <= 0.0004, dmax)
 
+# docs/RESULTS.md step 5 export table and findings (onnx.json, baseline_hard.json)
+for label, val in (("mAP, first 500 `hard/val` images, PyTorch", f"{onnx['mAP_torch']:.4f}"),
+                   ("mAP, same 500 images, ONNX Runtime", f"**{onnx['mAP_onnx']:.4f}**"),
+                   ("graph", f"{onnx['bytes'] / 1e6:.2f} MB, {onnx['params']:,} params, opset 17, batch fixed at 1".replace(f"{onnx['params']:,}", f"{onnx['params']:,}".replace(",", " ")))):
+    check(f"RESULTS step 5 export row {label[:20]}", f"| {label} | {val} |" in LINES, (label, val))
+e2e1 = lt["onnxrt_1t"] + onnx["decode_ms"]
+load = re.search(r"1-min load ([\d.]+)", onnx["measured"]).group(1)
+for want in [f"1-minute load {load}, no other Python process",
+             f"is {onnx['decode_ms']:.2f} ms and runtime-independent",
+             f"re-timed in the same session: {onnx['classical_ms']:.2f} ms ({w['ms_per_img']:.2f} ms in step 2b, "
+             f"+{round(100 * (onnx['classical_ms'] / w['ms_per_img'] - 1))}%;",
+             f"node given 1 core is {e2e1 / onnx['classical_ms']:.1f}× slower than the classical pipeline",
+             f"**3. Decode is {round(100 * onnx['decode_ms'] / e2e8)}% of the end-to-end latency at the best setting.** "
+             f"{onnx['decode_ms']:.2f} ms against {lt['onnxrt_8t']:.2f} ms of model."]:
+    check(f"RESULTS step 5 {want[:30]}", want in text2b, want)
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)
