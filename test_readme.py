@@ -630,6 +630,13 @@ want = (f"handled spheres ({w['ap_per_class'][C.CLASSES.index('sphere')]:.3f}) a
         f"({w['ap_per_class'][C.CLASSES.index('box')]:.3f})")
 check("RESULTS step 3 finding 1 per-class prose", want in text2b, want)
 
+# docs/RESULTS.md pruning detail (prune_{25,50}.json)
+want = (f"networks scored {p25['score_before_finetune']['mAP']:.3f} and {p50['score_before_finetune']['mAP']:.3f}: "
+        f"the γ ranking")
+check("RESULTS pruning: scores before fine-tuning", want in text2b, want)
+want = f"Pruned 50 % + INT8 reaches {p50['int8']['latency_ms']['onnxrt_1t']:.2f} ms, under 10 % faster than static INT8 alone"
+check("RESULTS pruning: 50 % + INT8", want in text2b and p50["int8"]["latency_ms"]["onnxrt_1t"] > 0.9 * qm["latency_ms"]["1t"], want)
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)
