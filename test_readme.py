@@ -599,6 +599,16 @@ for want in [f"({onnx['mAP_onnx']:.4f} is on a 500-image subset; the {dh['mAP']:
              f"{round(100 * (1 - lt['onnxrt_8t'] / 1.225))}% and {round(100 * (1 - lt['torch_eager_8t'] / 3.773))}% faster."]:
     check(f"RESULTS step 5 {want[:30]}", want in text2b, want)
 
+# docs/RESULTS.md calibration findings (quant_{minmax,entropy,percentile}.json)
+qp = load("quant_percentile.json")
+bi = C.CLASSES.index("box")
+for want in [f"(Entropy took {qe['quantize_s']:.1f} s against MinMax's {qm['quantize_s']:.1f} s)",
+             f"every one of the {qm['nodes']['QuantizeLinear']} quantized activations",
+             f"Percentile 99.99 costs {qp['mAP_drop']:.4f}, five times",
+             f"almost all on the box class ({r['score']['ap_per_class'][bi]:.3f} → {qp['score']['ap_per_class'][bi]:.3f})"]:
+    check(f"RESULTS calibration {want[:30]}", want in text2b, want)
+check("RESULTS calibration: box carries most of the percentile drop", max(qp["ap_drop_per_class"]) == qp["ap_drop_per_class"][bi])
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)
