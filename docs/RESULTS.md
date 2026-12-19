@@ -13,7 +13,7 @@ fp32 end to end on 8 threads: **1.20 ms** against the classical 2.13 ms, mAP ide
 **Key points**
 
 - **Detector beats the fitted classical pipeline by 0.38 mAP.** 0.9107 vs 0.5322 with a hand-written AP@[.5:.95] harness (15 paper-derived cases) on exact segmentation-buffer labels; per-class spread falls 0.304 → 0.006 and recall on objects under half visible goes 0.000 → 0.910 (n = 53).
-- **Static INT8 turns the one-thread loss into a win, as model time.** 3.57 → 1.38 ms at −0.0010 mAP, 2.6×, under the classical 2.13 ms (timed in one process with decode included it is 1.94 vs 1.80 ms, see the re-timing note above), every class within 0.001 and recall under half visible unchanged at 0.910; 1.52 → 0.61 ms on four threads.
+- **Static INT8 turns the one-thread loss into a win, as model time.** 3.57 → 1.38 ms at −0.0010 mAP, 2.6×, under the classical 2.13 ms (timed in one process with decode included it is 1.94 vs 1.80 ms, see the re-timing note above), every class within 0.0015 and recall under half visible unchanged at 0.910; 1.52 → 0.61 ms on four threads.
 - **Randomised appearance transfers, augmentation does not.** An `easy`-trained detector drops 0.9013 → 0.1465 under appearance shift (detection rate 0.29); photometric augmentation recovers only to 0.5214; on top of the randomiser it adds +0.0007 for 33 % more training time, and the randomised model loses only 0.005 going back to `easy`.
 - **Pruning is the wrong tool here (negative result).** 25 / 50 % of channels buy 20 / 32 % less latency (2.84 / 2.42 ms) for −0.019 / −0.065 mAP after fine-tuning; pruned 50 % + INT8 reaches 1.25 ms, under 10 % faster than INT8 alone, for seven points of mAP.
 - **Limits.** Only 10 % of objects are occluded and 0.6 % past half, so mAP is not occlusion-stressed; the first latency run, taken right after a 96-min training, was 17–27 % slower and discarded (both files kept); one x86 thread under ONNX Runtime is not a Jetson number.
@@ -799,8 +799,8 @@ cores the box was given.
 1. **Static INT8 turns the one-thread loss into a win and takes nothing
    measurable with it.** 3.57 → 1.38 ms (MinMax) / 1.35 ms (Entropy) on one
    thread (the same file timed twice, see above), 2.6×, under the classical
-   2.13 ms; 1.52 → 0.60 ms on four. mAP
-   0.9107 → 0.9097, every class within 0.001, recall on objects under half
+   2.13 ms; 1.52 → 0.61 / 0.60 ms on four. mAP
+   0.9107 → 0.9097, every class within 0.0015, recall on objects under half
    visible unchanged at 0.910 on the same 53 objects.
 2. **Two calibration methods produce the same graph and the elaborate one
    loses.** MinMax and Entropy do not merely agree to four decimals, they hash

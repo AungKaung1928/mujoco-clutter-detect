@@ -449,6 +449,25 @@ want = ["`hard/val`", "2000", f"{nv}", f"{nv / 2000:.2f}",
         f"{100 * (vn['0.5-0.9'] + vn['0.0-0.5']) / nv:.1f}%", f"{100 * vn['0.0-0.5'] / nv:.1f}%"]
 check("RESULTS step 1 hard/val row", any(r[:4] + r[5:7] == want for r in cells), want)  # 'dropped' is a generation count, not in runs/
 
+# docs/RESULTS.md quantisation finding 1 (runs/quant_{minmax,entropy}.json, onnx.json classical_ms)
+qm, qe = load("quant_minmax.json"), load("quant_entropy.json")
+r = qm["ref"]
+f1 = (f"{r['latency_ms']['1t']:.2f} → {qm['latency_ms']['1t']:.2f} ms (MinMax) / {qe['latency_ms']['1t']:.2f} ms (Entropy) on one "
+      f"thread (the same file timed twice, see above), {qm['speedup_1t']:.1f}×, under the classical "
+      f"{onnx['classical_ms']:.2f} ms; {r['latency_ms']['4t']:.2f} → {qm['latency_ms']['4t']:.2f} / {qe['latency_ms']['4t']:.2f} ms on four. "
+      f"mAP {r['score']['mAP']:.4f} → {qm['score']['mAP']:.4f}, every class within 0.0015, recall on objects under half "
+      f"visible unchanged at {qm['score']['vis_recall']['0.0-0.5']:.3f} on the same {qm['score']['vis_n']['0.0-0.5']} objects.")
+check("RESULTS quant finding 1", f1 in text2b
+      and f"{qe['speedup_1t']:.1f}" == f"{qm['speedup_1t']:.1f}" and qm["sha256"] == qe["sha256"]
+      and max(qm["ap_drop_per_class"]) < 0.0015
+      and qm["score"]["vis_recall"]["0.0-0.5"] == r["score"]["vis_recall"]["0.0-0.5"], f1)
+
+l16a = (f"{r['latency_ms']['1t']:.2f} → {qm['latency_ms']['1t']:.2f} ms at −{qm['mAP_drop']:.4f} mAP, {qm['speedup_1t']:.1f}×, "
+        f"under the classical {onnx['classical_ms']:.2f} ms")
+l16b = (f"every class within 0.0015 and recall under half visible unchanged at {qm['score']['vis_recall']['0.0-0.5']:.3f}; "
+        f"{r['latency_ms']['4t']:.2f} → {qm['latency_ms']['4t']:.2f} ms on four threads.")
+check("RESULTS summary bullet: static INT8", l16a in text2b and l16b in text2b, (l16a, l16b))
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)
