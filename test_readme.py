@@ -483,6 +483,13 @@ f4 = (f"{round(100 * p25['ratio'])} % of channels = {pct(p25['macs'], p25['macs_
       f"{pct(p50['latency_ms']['onnxrt_1t'], ref1)} % of latency ({p50['latency_ms']['onnxrt_1t']:.2f} ms) for −{p50['mAP_drop']:.3f}.")
 check("RESULTS quant finding 4: pruning", f4 in text2b, f4)
 
+# docs/RESULTS.md ablation finding 5: cross-regime transfer (ablation.json <regime>/none "cross")
+ab = load("ablation.json")
+h, e = ab["hard/none"], ab["easy/none"]
+f5x = (f"`hard/none` loses **{h['mAP'] - h['cross']['mAP']:.3f}** going to `{h['cross_regime']}` "
+       f"({h['mAP']:.4f} → {h['cross']['mAP']:.4f}). `easy/none` loses **{e['mAP'] - e['cross']['mAP']:.2f}** going the other way.")
+check("RESULTS ablation finding 5: cross-regime", f5x in text2b and e["cross_regime"] == "hard", f5x)
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)
