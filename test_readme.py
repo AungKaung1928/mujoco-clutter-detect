@@ -625,6 +625,11 @@ for want in [f"**Detector beats the fitted classical pipeline by {dh['mAP'] - w[
              f"**{qm['latency_ms']['1t']:.2f} ms on one thread at −{qm['mAP_drop']:.4f} mAP**, under the classical {onnx['classical_ms']:.2f} ms"]:
     check(f"RESULTS top bullet {want[:30]}", want in text2b, want)
 
+# docs/RESULTS.md step 3 finding 1 prose: the classical per-class extremes (baseline_hard.json bgsub+ws)
+want = (f"handled spheres ({w['ap_per_class'][C.CLASSES.index('sphere')]:.3f}) and failed on boxes "
+        f"({w['ap_per_class'][C.CLASSES.index('box')]:.3f})")
+check("RESULTS step 3 finding 1 per-class prose", want in text2b, want)
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)
