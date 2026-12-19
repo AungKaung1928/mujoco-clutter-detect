@@ -484,11 +484,26 @@ f4 = (f"{round(100 * p25['ratio'])} % of channels = {pct(p25['macs'], p25['macs_
 check("RESULTS quant finding 4: pruning", f4 in text2b, f4)
 
 # docs/RESULTS.md ablation finding 5: cross-regime transfer (ablation.json <regime>/none "cross")
-ab = load("ablation.json")
 h, e = ab["hard/none"], ab["easy/none"]
 f5x = (f"`hard/none` loses **{h['mAP'] - h['cross']['mAP']:.3f}** going to `{h['cross_regime']}` "
        f"({h['mAP']:.4f} → {h['cross']['mAP']:.4f}). `easy/none` loses **{e['mAP'] - e['cross']['mAP']:.2f}** going the other way.")
 check("RESULTS ablation finding 5: cross-regime", f5x in text2b and e["cross_regime"] == "hard", f5x)
+
+# docs/RESULTS.md ablation table and findings 2-4 (ablation.json; each row: own-regime and cross-regime val mAP)
+def on(k, regime):
+    return ab[k]["mAP"] if ab[k]["regime"] == regime else ab[k]["cross"]["mAP"]
+for k in ab:
+    tr, aug = k.split("/")
+    want = [tr, aug, f"{on(k, 'easy'):.4f}", f"{on(k, 'hard'):.4f}", f"{round(ab[k]['train_s'])}"]
+    check(f"RESULTS ablation row {k}", want in cells, want)
+eh = lambda aug: on(f"easy/{aug}", "hard")  # noqa: E731
+hn, hp, hg = ab["hard/none"], ab["hard/photo"], ab["hard/geom"]
+for want in [f"{eh('none'):.3f} → {eh('photo'):.3f}, still {hn['mAP'] - eh('photo'):.2f} short of simply training on `hard` ({hn['mAP']:.3f})",
+             f"{eh('none'):.3f} → {eh('geom'):.3f}, within",
+             f"{hn['mAP']:.4f}, `hard/photo` {hp['mAP']:.4f}: **+{hp['mAP'] - hn['mAP']:.4f}**, for {round(100 * (hp['train_s'] / hn['train_s'] - 1))}% more training time",
+             f"+{hg['mAP'] - hn['mAP']:.3f} within `hard` ({hn['mAP']:.4f} → {hg['mAP']:.4f}) and "
+             f"+{on('easy/geom', 'easy') - on('easy/none', 'easy'):.3f} within `easy`"]:
+    check(f"RESULTS ablation finding {want[:25]}", want in text2b, want)
 
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene

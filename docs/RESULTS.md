@@ -521,7 +521,7 @@ track is about: a policy trained in an un-randomised simulator meets the real wo
 in exactly this way, and the failure is silent — no error, just boxes missing.
 
 **2. Photometric augmentation recovers a third of the gap and stops.** 0.147 → 0.521,
-still 0.35 short of simply training on `hard` (0.874). The mechanism is visible in
+still 0.35 short of simply training on `hard` (0.873). The mechanism is visible in
 what each one varies. Augmentation perturbs the *whole image* with one brightness,
 one contrast, one gamma, one channel gain — a global nuisance model. The randomiser
 gives every object its own hue and moves the light source, which changes the
