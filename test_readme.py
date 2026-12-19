@@ -401,6 +401,20 @@ for r, p in pr.items():
 for want in prows:
     check(f"RESULTS pruning row {want[0]}", want in cells, want)
 
+# docs/RESULTS.md step 3 findings 3-5 (det_hard_none.json, baseline_hard.json bgsub+ws)
+text3 = " ".join(LINES)
+f3 = (f"AP75 {dh['AP75']:.4f} against AP50 {dh['AP50']:.4f} — a {dh['AP50'] - dh['AP75']:.4f} gap. "
+      f"The baseline lost {bh['AP50'] - bh['AP75']:.3f} between the same two thresholds.")
+check("RESULTS finding 3: AP75 vs AP50", f3 in text3, f3)
+f4 = f"{dh['ms_per_img']:.2f} ms against the classical pipeline's {bh['ms_per_img']:.2f} ms"
+check("RESULTS finding 4: detector vs classical latency", f4 in text3, f4)
+st = list(dh["size_strata"].items())
+cut = [k.split("-") for k, _ in st]
+f5 = (f"{st[0][1]:.3f} (< {cut[0][1]} px), {st[1][1]:.3f} ({cut[1][0]}–{cut[1][1]} px), {st[2][1]:.3f} (> {cut[2][0]} px)")
+check("RESULTS finding 5: size terciles", f5 in text3, f5)
+f5b = f"residual {st[2][1] - st[0][1]:.3f} spread"
+check("RESULTS finding 5: tercile spread", f5b in text3, f5b)
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 import common as C  # noqa: E402  (numpy only)
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
