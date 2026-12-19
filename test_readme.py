@@ -443,6 +443,12 @@ for label, k in (("≥ 0.9", "0.9-1.0"), ("0.5 – 0.9", "0.5-0.9"), ("< 0.5", "
 want = f"**Cost:** {w['ms_per_img']:.2f} ms/img for the full pipeline, single-threaded."
 check("RESULTS 2b cost", want in text2b, want)
 
+# docs/RESULTS.md step 1 hard/val row: objects and occlusion shares = the visibility counts the evaluation saw (quant_minmax.json)
+nv = sum(vn.values())
+want = ["`hard/val`", "2000", f"{nv}", f"{nv / 2000:.2f}",
+        f"{100 * (vn['0.5-0.9'] + vn['0.0-0.5']) / nv:.1f}%", f"{100 * vn['0.0-0.5'] / nv:.1f}%"]
+check("RESULTS step 1 hard/val row", any(r[:4] + r[5:7] == want for r in cells), want)  # 'dropped' is a generation count, not in runs/
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)
