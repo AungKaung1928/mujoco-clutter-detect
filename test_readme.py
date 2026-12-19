@@ -515,6 +515,14 @@ for name, key in (("ONNX Runtime", "onnxrt"), ("PyTorch eager", "torch_eager")):
         want = [name, f"{t}", f"{m:.2f}", f"{e2e:.2f}", f"{x:.1f}× faster" if x > 1 else f"{x:.2f}×"]
         check(f"RESULTS runtime row {name} {t}t", want in cells, want)
 
+# docs/RESULTS.md runtime findings 1-2 (onnx.json latency_ms)
+lt = onnx["latency_ms"]
+for want in [f"ORT on one thread is {lt['onnxrt_1t']:.2f} ms, eager on eight is {lt['torch_eager_8t']:.2f}.",
+             f"ORT: {lt['onnxrt_1t']:.2f} → {lt['onnxrt_4t']:.2f} → {lt['onnxrt_8t']:.2f} ms for 1 → 4 → 8 threads. "
+             f"{lt['onnxrt_1t'] / lt['onnxrt_4t']:.1f}× from the first four, {round(100 * (1 - lt['onnxrt_8t'] / lt['onnxrt_4t']))}% from the next four.",
+             f"PyTorch eager on 8 threads ({lt['torch_eager_8t']:.2f}) is *slower* than on 4 ({lt['torch_eager_4t']:.2f})"]:
+    check(f"RESULTS runtime finding {want[:30]}", want in text2b, want)
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)

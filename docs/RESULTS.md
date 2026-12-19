@@ -623,7 +623,7 @@ budget matters as much as the engine.** Block 1's number was true and its
 generalisation was not.
 
 **2. Four threads is the knee, and eight is worse for eager.** ORT: 3.69 → 1.12 →
-1.01 ms for 1 → 4 → 8 threads. 3.3× from the first four, 10% from the next four.
+1.01 ms for 1 → 4 → 8 threads. 3.3× from the first four, 9% from the next four.
 PyTorch eager on 8 threads (2.75) is *slower* than on 4 (2.54): thread
 oversubscription on a batch-1 forward costs more than the parallelism returns. A
 ROS 2 node given 4 cores gets essentially everything this model can deliver; a
