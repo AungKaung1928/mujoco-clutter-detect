@@ -703,6 +703,11 @@ want = (f"**1. The runtime is worth {lt['torch_eager_8t'] / lt['onnxrt_8t']:.1f}
         f"{lt['torch_eager_1t'] / lt['onnxrt_1t']:.1f}× at one.**")
 check("RESULTS runtime finding 1 headline", want in text2b, want)
 
+# docs/RESULTS.md step 6 status line (quant_minmax.json measured)
+mq = qm["measured"]
+want = (f"on the full `hard/val` split ({mq['n_eval']} images), box idle, load average {mq['load1_at_start']:.2f} at start.**")
+check("RESULTS step 6 status line", want in text2b, want)
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)
