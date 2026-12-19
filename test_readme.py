@@ -523,6 +523,20 @@ for want in [f"ORT on one thread is {lt['onnxrt_1t']:.2f} ms, eager on eight is 
              f"PyTorch eager on 8 threads ({lt['torch_eager_8t']:.2f}) is *slower* than on 4 ({lt['torch_eager_4t']:.2f})"]:
     check(f"RESULTS runtime finding {want[:30]}", want in text2b, want)
 
+# docs/RESULTS.md closing summary (baseline_hard.json, det_hard_none.json, ablation.json, onnx.json, quant_minmax.json, prune_*.json)
+spread = lambda a: max(a) - min(a)  # noqa: E731
+summ = [f"classical pipeline at **mAP {w['mAP']:.3f}**",
+        f"anchor-free heatmap detector at **{dh['mAP']:.3f}**, with the per-class spread collapsing from "
+        f"{spread(w['ap_per_class']):.2f} to {spread(dh['ap_per_class']):.3f}",
+        f"un-randomised model collapses to **{eh('none'):.2f}** under appearance shift, photometric augmentation recovers it only to "
+        f"{eh('photo'):.2f}, and on top of the randomiser it adds **{hp['mAP'] - hn['mAP']:.4f}**",
+        f"runs at **{e2e8:.2f} ms** end to end on 8 threads against the classical {onnx['classical_ms']:.2f} ms",
+        f"from {r['latency_ms']['1t']:.2f} ms to **{qm['latency_ms']['1t']:.2f} ms** at −{qm['mAP_drop']:.4f} mAP, under the classical "
+        f"{onnx['classical_ms']:.2f} ms; structured channel pruning costs {p25['mAP_drop']:.3f} to {p50['mAP_drop']:.3f} mAP for "
+        f"{pct(p25['latency_ms']['onnxrt_1t'], ref1)} to {pct(p50['latency_ms']['onnxrt_1t'], ref1)} % less latency"]
+for want in summ:
+    check(f"RESULTS summary {want[:30]}", want in text2b, want)
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)
