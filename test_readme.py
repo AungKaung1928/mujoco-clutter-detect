@@ -668,6 +668,14 @@ for want in [f"1-minute load {load}, no other Python process",
              f"{onnx['decode_ms']:.2f} ms against {lt['onnxrt_8t']:.2f} ms of model."]:
     check(f"RESULTS step 5 {want[:30]}", want in text2b, want)
 
+# docs/RESULTS.md step 4/5/6 cross-references (ablation.json, det_hard_none.json, onnx.json, prune_25.json)
+for want in [f"Detection rate falls to {ab['easy/none']['cross']['det_rate']:.2f}",
+             f"The {dh['ms_per_img']:.2f} ms in step 3's table was taken in-process",
+             f"Step 5 ended with the detector at {lt['onnxrt_1t']:.2f} ms on one thread against the classical pipeline's {onnx['classical_ms']:.2f} ms",
+             f"add step 5's {onnx['decode_ms']:.2f} ms decode to every row",
+             f"The {p25['macs_base'] / 1e6:.1f} M MACs and {p25['params_base']:,} parameters are counted"]:
+    check(f"RESULTS cross-ref {want[:30]}", want in text2b, want)
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)
