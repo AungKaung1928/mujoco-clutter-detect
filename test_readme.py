@@ -698,6 +698,11 @@ lr = [r["load1"] for r in c6[3:]]
 want = f"Three more on 2026-11-23 at load {min(lr):.1f}–{max(lr):.1f}, `taskset -c 2`"
 check("RESULTS C++ taskset runs load range", want in text2b, want)
 
+# docs/RESULTS.md runtime finding 1 headline: eager / ORT at 8 and 1 threads (onnx.json)
+want = (f"**1. The runtime is worth {lt['torch_eager_8t'] / lt['onnxrt_8t']:.1f}× at 8 threads — and "
+        f"{lt['torch_eager_1t'] / lt['onnxrt_1t']:.1f}× at one.**")
+check("RESULTS runtime finding 1 headline", want in text2b, want)
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)
