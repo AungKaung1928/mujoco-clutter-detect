@@ -680,6 +680,9 @@ for want in [f"Detection rate falls to {ab['easy/none']['cross']['det_rate']:.2f
 
 # docs/RESULTS.md ablation wall time (runs/log_ablation.txt last line)
 tot = re.search(r"total ([\d.]+) min", open(os.path.join(HERE, "runs", "log_ablation.txt"), encoding="utf-8").read()).group(1)
+check("RESULTS hot-box paragraph uses the ablation's wall time",
+      f"immediately after the {round(float(tot))}-minute ablation" in text2b
+      and f"box had just finished {float(tot) / 60:.1f} hours ({round(float(tot))} min) at sustained" in text2b, tot)
 check("RESULTS ablation wall time", f"survive. {tot} minutes" in text2b and f"**Cost.** {tot} min for eight cells." in text2b, tot)
 
 # docs/RESULTS.md quotes the sim's median object size twice (step 1 stats, step 7 scale check); no runs/ file holds it, so the two must agree

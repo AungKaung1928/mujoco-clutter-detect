@@ -651,7 +651,7 @@ weights, same code, same box, re-run idle the next morning: **1.014** and **2.75
 17% and 27% faster. The classical baseline moved 5% in the same comparison.
 
 WSL exposes no temperature sensor, so the cause cannot be read directly. But the
-box had just finished 1.5 hours at sustained 8-thread load, the multithreaded
+box had just finished 1.6 hours (96 min) at sustained 8-thread load, the multithreaded
 numbers moved and the single-threaded one barely did, and this is exactly the
 >20% throughput decay the training loop was built to flag as the sustained-power
 limit. Three consequences, adopted for the rest of the track:
