@@ -658,8 +658,8 @@ for label, val in (("mAP, first 500 `hard/val` images, PyTorch", f"{onnx['mAP_to
                    ("graph", f"{onnx['bytes'] / 1e6:.2f} MB, {onnx['params']:,} params, opset 17, batch fixed at 1".replace(f"{onnx['params']:,}", f"{onnx['params']:,}".replace(",", " ")))):
     check(f"RESULTS step 5 export row {label[:20]}", f"| {label} | {val} |" in LINES, (label, val))
 e2e1 = lt["onnxrt_1t"] + onnx["decode_ms"]
-load = re.search(r"1-min load ([\d.]+)", onnx["measured"]).group(1)
-for want in [f"1-minute load {load}, no other Python process",
+load1m = re.search(r"1-min load ([\d.]+)", onnx["measured"]).group(1)
+for want in [f"1-minute load {load1m}, no other Python process",
              f"is {onnx['decode_ms']:.2f} ms and runtime-independent",
              f"re-timed in the same session: {onnx['classical_ms']:.2f} ms ({w['ms_per_img']:.2f} ms in step 2b, "
              f"+{round(100 * (onnx['classical_ms'] / w['ms_per_img'] - 1))}%;",
@@ -684,6 +684,12 @@ check("RESULTS ablation wall time", f"survive. {tot} minutes" in text2b and f"**
 m1 = re.search(r"([\d.]+) px, p5 [\d.]+, p95 [\d.]+ — small objects", text2b)
 m7 = re.search(r"the sim's own size \(([\d.]+) px\)", text2b)
 check("RESULTS sim median object size: step 1 = step 7", m1 and m7 and m1.group(1) == m7.group(1), (m1 and m1.group(1), m7 and m7.group(1)))
+
+# docs/RESULTS.md repeats: summary bullet's one-process timing (edge_vs_classical.json) and the MinMax/Entropy timing pair (quant_*.json)
+ev = load("edge_vs_classical.json")["ms_per_img"]
+for want in [f"timed in one process with decode included it is {ev['int8 end to end']['median']:.2f} vs {ev['classical bgsub+ws']['median']:.2f} ms",
+             f"timed twice, and the {qm['latency_ms']['1t']:.2f} against {qe['latency_ms']['1t']:.2f} ms is"]:
+    check(f"RESULTS repeat {want[:30]}", want in text2b, want)
 
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
