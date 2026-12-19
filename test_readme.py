@@ -537,6 +537,27 @@ summ = [f"classical pipeline at **mAP {w['mAP']:.3f}**",
 for want in summ:
     check(f"RESULTS summary {want[:30]}", want in text2b, want)
 
+# docs/RESULTS.md constants quoted from the code (gen_dataset.py, detector.py) and the n = 53 caveat (quant_minmax.json counts)
+import math  # noqa: E402
+import re  # noqa: E402
+gen_src = open(os.path.join(HERE, "gen_dataset.py"), encoding="utf-8").read()
+tv = re.search(r"g0 = rng.uniform\(([\d.]+), ([\d.]+)\)", gen_src).groups()
+ov = re.search(r"hsv_to_rgb\(rng.uniform\(0, 1\), rng.uniform\([\d.]+, [\d.]+\), rng.uniform\(([\d.]+), ([\d.]+)\)\)", gen_src).groups()
+want = f"table value is uniform({tv[0]}, {tv[1]}) and object value uniform({ov[0]}, {ov[1]})"
+check("RESULTS 2b otsu: hard-regime value ranges = gen_dataset.py", want in text2b, want)
+det_src = open(os.path.join(HERE, "detector.py"), encoding="utf-8").read()
+b0 = float(re.search(r"hm.bias.data.fill_\((-?[\d.]+)\)", det_src).group(1))
+cells_n = (192 // 4) ** 2
+want = (f"**The heatmap bias starts at {str(b0).replace('-', '−')}** (p = {1 / (1 + math.exp(-b0)):.2f}). "
+        f"{100 * (1 - (nv / 2000) / cells_n):.1f}% of the {cells_n} cells in a target map are zeros.")
+check("RESULTS heatmap bias init = detector.py", want in text2b, want)
+n53, rec53 = vn["0.0-0.5"], qm["score"]["vis_recall"]["0.0-0.5"]
+want = (f"**n = {n53}**. That is {100 * n53 / nv:.1f}% of the dataset, and {rec53:.3f} on {n53} samples carries about "
+        f"±{math.sqrt(rec53 * (1 - rec53) / n53):.2f} at one sigma.")
+check("RESULTS n = 53 caveat", want in text2b, want)
+want = f"a {C.MIN_SEP} m minimum separation"
+check("RESULTS min separation = common.MIN_SEP", want in text2b, want)
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)
