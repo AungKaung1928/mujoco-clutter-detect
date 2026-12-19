@@ -620,6 +620,11 @@ check("RESULTS step 1 object size = gen_dataset.sample_object", want in LINES, w
 want = f"| object centres | ±{C.XY_RANGE} m square, ≥ {C.MIN_SEP} m apart |"
 check("RESULTS step 1 object centres = common.py", want in LINES, want)
 
+# docs/RESULTS.md top summary bullets (det_hard_none.json, baseline_hard.json, quant_minmax.json, onnx.json)
+for want in [f"**Detector beats the fitted classical pipeline by {dh['mAP'] - w['mAP']:.2f} mAP.** {dh['mAP']:.4f} vs {w['mAP']:.4f}",
+             f"**{qm['latency_ms']['1t']:.2f} ms on one thread at −{qm['mAP_drop']:.4f} mAP**, under the classical {onnx['classical_ms']:.2f} ms"]:
+    check(f"RESULTS top bullet {want[:30]}", want in text2b, want)
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)
