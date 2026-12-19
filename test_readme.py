@@ -468,6 +468,21 @@ l16b = (f"every class within 0.0015 and recall under half visible unchanged at {
         f"{r['latency_ms']['4t']:.2f} → {qm['latency_ms']['4t']:.2f} ms on four threads.")
 check("RESULTS summary bullet: static INT8", l16a in text2b and l16b in text2b, (l16a, l16b))
 
+# docs/RESULTS.md quantisation findings 3-4: dynamic INT8 and pruning (quant_dynamic.json, prune_{25,50}.json; latency vs the same reference timing)
+qd = load("quant_dynamic.json")
+f3 = (f"{qd['ref']['latency_ms']['1t']:.2f} → {qd['latency_ms']['1t']:.2f} ms at one thread but "
+      f"{qd['latency_ms']['4t']:.2f} against {qd['ref']['latency_ms']['4t']:.2f} at four.")
+check("RESULTS quant finding 3: dynamic INT8", f3 in text2b, f3)
+ref1 = r["latency_ms"]["1t"]
+p25, p50 = pr[25], pr[50]
+pct = lambda a, b: round(100 * (1 - a / b))  # noqa: E731
+f4 = (f"{round(100 * p25['ratio'])} % of channels = {pct(p25['macs'], p25['macs_base'])} % of "
+      f"MACs = {pct(p25['latency_ms']['onnxrt_1t'], ref1)} % of latency ({p25['latency_ms']['onnxrt_1t']:.2f} ms) for −{p25['mAP_drop']:.3f} mAP "
+      f"after {['zero', 'one', 'two', 'three'][p25['finetune']['epochs']]} epochs; "
+      f"{round(100 * p50['ratio'])} % = {pct(p50['macs'], p50['macs_base'])} % of MACs = "
+      f"{pct(p50['latency_ms']['onnxrt_1t'], ref1)} % of latency ({p50['latency_ms']['onnxrt_1t']:.2f} ms) for −{p50['mAP_drop']:.3f}.")
+check("RESULTS quant finding 4: pruning", f4 in text2b, f4)
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)
