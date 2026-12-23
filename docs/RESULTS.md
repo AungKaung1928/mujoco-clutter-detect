@@ -479,6 +479,8 @@ The caveat: **n = 53**. That is 0.6% of the dataset, and 0.910 on 53 samples car
 
 **5. Small objects still cost, and the ordering is the expected one.** By size tercile: 0.805 (< 25.5 px), 0.854 (25.5–31.9 px), 0.884 (> 31.9 px). IoU is scale-relative, so a fixed pixel error costs a small box more — the same effect step 2a demonstrated by shifting every box 3 px and watching the smallest tercile lose more mAP than the largest. Output stride 4 means centres quantise to 4 px cells, which is 16% of a 25 px object and 9% of a 43 px one. The offset head removes most of that, and the residual 0.079 spread is what is left.
 
+**6. The decode's assumptions hold on this data (`decode_checks.py`, `runs/decode_checks.json`, measured 2026-12-23).** No two labelled objects share a centre cell, and no two of one class sit in neighbouring cells: 0 pairs among 53,961 train and 8,992 val objects, so the 3×3 peak keep suppresses no real object. Labels encoded and decoded again score mAP 1.0000 (8,992 of 8,992 boxes come back): the grid, the top 10 and the 8 target slots lose nothing before learning. Tied peaks are an INT8 effect only: on `hard/val` the fp32 graph has 0 pairs of neighbouring kept peaks with exactly equal score, the static INT8 graph 60. Breaking those ties by cell index removes 56 detections and moves INT8 mAP from 0.9097 to 0.9093, so ties do not explain the INT8 drop and the decode stays as it is.
+
 Qualitative output in `out/cnn_detections.png`: each row pairs the image (dashed white ground truth, solid coloured predictions) with the centre heatmap the boxes were read from. An average cannot show a failure mode, it can only tell you one exists.
 
 ### Step 4 — augmentation against domain randomisation

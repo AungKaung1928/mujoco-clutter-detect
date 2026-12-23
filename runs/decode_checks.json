@@ -1,0 +1,46 @@
+{
+ "regime": "hard",
+ "centre_cells": {
+  "train": {
+   "objects": 53961,
+   "pairs_same_cell": 0,
+   "pairs_same_cell_same_class": 0,
+   "pairs_neighbour_cell_same_class": 0
+  },
+  "val": {
+   "objects": 8992,
+   "pairs_same_cell": 0,
+   "pairs_same_cell_same_class": 0,
+   "pairs_neighbour_cell_same_class": 0
+  }
+ },
+ "graphs": {
+  "detector.onnx": {
+   "tied_neighbour_pairs_above_0.02": 0,
+   "as_is": {
+    "mAP": 0.9107,
+    "detections": 11195
+   },
+   "ties_by_cell_index": {
+    "mAP": 0.9107,
+    "detections": 11195
+   }
+  },
+  "detector_int8_minmax.onnx": {
+   "tied_neighbour_pairs_above_0.02": 60,
+   "as_is": {
+    "mAP": 0.9097,
+    "detections": 10849
+   },
+   "ties_by_cell_index": {
+    "mAP": 0.9093,
+    "detections": 10793
+   }
+  }
+ },
+ "oracle_val": {
+  "mAP": 1.0,
+  "detections": 8992,
+  "objects": 8992
+ }
+}

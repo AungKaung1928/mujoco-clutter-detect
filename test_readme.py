@@ -723,6 +723,22 @@ bc = hh["dets_above_0.3_by_class"]
 want = f"above score 0.3 the `hard` model calls {bc['box']} of {sum(bc.values())} detections `box`"
 check("RESULTS step 7 box collapse", want in text2b, want)
 
+# docs/RESULTS.md step 3 finding 6: decode assumptions (decode_checks.json)
+dc = load("decode_checks.json")
+cc, gi, gf = dc["centre_cells"], dc["graphs"]["detector_int8_minmax.onnx"], dc["graphs"]["detector.onnx"]
+check("RESULTS decode: no shared or neighbouring centre cells",
+      all(v == 0 for sp in cc.values() for k, v in sp.items() if k.startswith("pairs")) and
+      f"0 pairs among {cc['train']['objects']:,} train and {cc['val']['objects']:,} val objects" in text2b)
+check("RESULTS decode: oracle mAP",
+      f"score mAP {dc['oracle_val']['mAP']:.4f} ({dc['oracle_val']['detections']:,} of {dc['oracle_val']['objects']:,} boxes come back)" in text2b)
+check("RESULTS decode: tied peaks, fp32 against INT8",
+      f"the fp32 graph has {gf['tied_neighbour_pairs_above_0.02']} pairs" in text2b.replace("\n", " ") and
+      f"the static INT8 graph {gi['tied_neighbour_pairs_above_0.02']}." in text2b)
+want = (f"removes {gi['as_is']['detections'] - gi['ties_by_cell_index']['detections']} detections and moves INT8 mAP "
+        f"from {gi['as_is']['mAP']:.4f} to {gi['ties_by_cell_index']['mAP']:.4f}")
+check("RESULTS decode: tie-break changes INT8 mAP", want in text2b, want)
+check("decode_checks INT8 mAP is the tracked one", f"{gi['as_is']['mAP']:.4f}" == f"{mm['score']['mAP']:.4f}")
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)
