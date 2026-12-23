@@ -992,6 +992,38 @@ corners inside its outline (faces at different brightness), and printed labels, 
 evidence everywhere; flattening the print (masking rows above) lifts confident boxes on an object from 0.393 to 0.640,
 which fits but does not isolate it. The test is the same table for a model trained on `texl`.
 
+### From box to table position, measured 2026-12-23
+
+The detector stops at boxes in pixels. `table_position.py` takes one more step: the camera pose is known, so the
+centre of a box is a ray, and the ray meets a horizontal plane at one point. The plane height is the one fitted
+number, 27 mm, the height with the lowest median error for the labelled boxes of 2,000 training images. All of
+`hard/val`, detections above 0.3, matched to the same class at IoU 0.5 (`runs/table_position.json`, 28 s, 2 threads):
+
+| object visible | found | median error, mm | p95, mm |
+|---|---|---|---|
+| ≥ 98 % | 7,401 | 5.03 | 14.94 |
+| 70–98 % | 1,357 | 6.6 | 20.99 |
+| 10–70 % | 183 | 9.85 | 38.07 |
+
+Over the 8,941 of 8,992 objects it finds, the median is 5.27 mm and the p95 16.68 mm. The labelled boxes give 5.29 mm: the
+detector adds nothing, the step from box to position is the limit. Two causes, both geometric. The centre of a box
+is not the projected centre of the object, and one plane height stands for objects 40 to 80 mm tall. And when the
+lower part of an object is hidden, the box covers only the visible upper part, its centre moves up in the image,
+and a higher pixel is a farther point on the table. The next lever is a head that predicts the object's own centre
+or its contact point, not a better box.
+
+`export_walkthrough.py` writes every stage for three validation pictures to `runs/walkthrough.json`. Each scene is
+stored twice: as it is in `hard/val`, and rebuilt object for object under the same light with the textures of `tex`
+(the script stops if the rebuilt plain picture is not equal in every pixel). Only the paint differs:
+
+| `hard/val` picture | plain: found, false peaks | painted: found, false peaks |
+|---|---|---|
+| 197 | 6 of 6, 0 | 4 of 6, 11 |
+| 491 | 6 of 6, 0 | 3 of 6, 4 |
+| 1178 | 6 of 6, 0 | 2 of 6, 6 |
+
+Three pictures are an illustration; the measured drop over 300 is in step 7 (`runs/texture_shift.json`).
+
 ## Block 2 — closed
 
 What was measured, in one paragraph. On a tilted-camera tabletop with exact

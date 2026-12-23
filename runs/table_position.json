@@ -1,0 +1,46 @@
+{
+ "model": "runs/det_hard_none.pt",
+ "split": "hard/val",
+ "images": 2000,
+ "objects": 8992,
+ "score_threshold": 0.3,
+ "iou": 0.5,
+ "plane_z_m": 0.027,
+ "plane_fitted_on": "labels of hard/train[:2000]",
+ "found": 8941,
+ "missed": 51,
+ "false": 41,
+ "position": {
+  "n": 8941,
+  "median_mm": 5.27,
+  "p95_mm": 16.68
+ },
+ "position_from_labelled_boxes": {
+  "n": 8992,
+  "median_mm": 5.29,
+  "p95_mm": 16.59
+ },
+ "by_visible_fraction": [
+  {
+   "from": 0.98,
+   "to": 1.0,
+   "n": 7401,
+   "median_mm": 5.03,
+   "p95_mm": 14.94
+  },
+  {
+   "from": 0.7,
+   "to": 0.98,
+   "n": 1357,
+   "median_mm": 6.6,
+   "p95_mm": 20.99
+  },
+  {
+   "from": 0.1,
+   "to": 0.7,
+   "n": 183,
+   "median_mm": 9.85,
+   "p95_mm": 38.07
+  }
+ ]
+}
