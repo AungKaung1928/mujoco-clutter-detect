@@ -12,6 +12,7 @@ val split and rely on the fact that a metric with known inputs has known outputs
 If any of those is off, the number a detector produces later is meaningless.
 """
 import json
+import os
 import time
 
 import numpy as np
@@ -82,7 +83,14 @@ for frac in (1.0, 0.75, 0.5, 0.25):
     print(f"    keep {frac:4.0%}   mAP {r['mAP']:.4f}   "
           f"recall {np.nanmean(r['recall']):.4f}")
 
-with open("runs/sanity_ap.json", "w") as f:      # the docs/RESULTS.md tables (test_readme.py)
+path = "runs/sanity_ap.json"                     # the docs/RESULTS.md tables (test_readme.py)
+if os.path.exists(path):
+    n_tracked = json.load(open(path))["n_img"]
+    if n_img != n_tracked:                       # a small render must not replace the tracked numbers
+        path = "out/verify/sanity_ap.json"
+        os.makedirs("out/verify", exist_ok=True)
+        print(f"\n{n_img} val images, the tracked file has {n_tracked}: writing {path} instead")
+with open(path, "w") as f:
     json.dump(OUT, f, indent=1)
 
 print("\nscore ordering: identical detection sets, only the ranking differs")

@@ -76,6 +76,7 @@ hr "5/6  classical baseline on val"
 if have_ckpt; then
   hr "6/6  detector on val + qualitative figure"
   # Re-score the tracked checkpoint: mAP must equal runs/det_hard_none.json (README 0.9107).
+  # Only the full val split can give that number, so a smaller render is scored but not judged.
   "$PY" - <<'PY' || exit 1
 import json, sys
 import numpy as np, torch
@@ -87,6 +88,10 @@ imgs, boxes, meta = C.load_split(".", "hard", "val")
 got = AP.evaluate(T.predict(model, imgs, meta["img_size"]), boxes[:, :6].astype(np.float64))["mAP"]
 want = json.load(open("runs/det_hard_none.json"))["mAP"]
 print(f"det_hard_none on hard/val: mAP {got:.4f}, tracked {want:.4f}")
+n_full = json.load(open("runs/sanity_ap.json"))["n_img"]
+if len(imgs) != n_full:
+    print(f"  not compared: {len(imgs)} val images here, the tracked mAP is on {n_full}")
+    sys.exit(0)
 sys.exit(0 if abs(got - want) < 1e-6 else 1)
 PY
   "$PY" view_cnn.py --ckpt runs/det_hard_none.pt --regime hard --out out/verify/cnn_detections.png || exit 1
