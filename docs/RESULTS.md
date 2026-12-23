@@ -904,8 +904,7 @@ class; keeping 100 peaks instead of 10 changes mAP by under 0.001 (`runs/real_ho
 so the per-image cap is not the cause; above score 0.3 the `hard` model calls 353 of 398 detections `box`,
 cans included. The photos have printed labels, objects piled in a bag and a sofa behind
 them; the randomiser varies only hue, table and light of flat-coloured primitives.
-Which of those differences costs most is measured below: not the background, largely the
-printed texture; the rest (piles, shapes) is not separated. The lever: textured objects and distractors in the
+Which of those differences costs most is measured below: hardly the background, partly the printed texture; the rest (piles, shapes) is not separated. The lever: textured objects and distractors in the
 sim, then re-measure here. Checked before any training
 (`render_detail.py`, `runs/render_detail.json`, 48 renders each, 3 s): the texture regime as
 coded does not carry the photos' fine detail. Median Laplacian variance is 98.6 for `tex` and
@@ -929,8 +928,7 @@ at all the model still misses the objects, so the failure is on the objects them
 randomisation has to change how the objects look, not only what surrounds them.
 Which part of the objects: on the same grey, each labelled box filled with the photo's mean colour
 inside it (printed labels gone, every object a flat rectangle) lifts class-agnostic mAP from 0.0140
-to 0.0702 and confident boxes on an object from 0.393 to 0.640. The printed texture is a large part of
-the failure. It is not all of it: flat rectangles in a pile still score far below the sim's own
+to 0.0702 and confident boxes on an object from 0.393 to 0.640. The printed texture is one measured cause of the failure. It is not all of it: flat rectangles in a pile still score far below the sim's own
 0.9099, so the piles and shapes matter too (cans become rectangles here, so only the
 class-agnostic numbers are fair).
 A regime for that, built and checked before any training: `texl` (`gen_dataset.label_images`) puts
