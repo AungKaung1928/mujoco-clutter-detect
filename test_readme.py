@@ -739,6 +739,36 @@ want = (f"removes {gi['as_is']['detections'] - gi['ties_by_cell_index']['detecti
 check("RESULTS decode: tie-break changes INT8 mAP", want in text2b, want)
 check("decode_checks INT8 mAP is the tracked one", f"{gi['as_is']['mAP']:.4f}" == f"{mm['score']['mAP']:.4f}")
 
+# docs/RESULTS.md step 7: where the box calls land (real_hope_confusion.json)
+cf = load("real_hope_confusion.json")
+t = cf["real"]["det_hard_none.pt"]["score>0.3"]
+tb = t["table"]
+cells = lambda r: " | ".join(str(tb[r][c]) for c in ("box", "cylinder", "sphere"))
+for label, r in ((f"on a box ({t['objects']['box']} scored)", "box"), (f"on a can ({t['objects']['cylinder']} scored)", "cylinder"),
+                 ("on an ignored object", "ignored"), ("on nothing", "nothing")):
+    check(f"RESULTS confusion row: {label}", f"| {label} | {cells(r)} |" in LINES, cells(r))
+col = lambda tab, c: sum(tab[r][c] for r in tab)
+check("confusion totals are real_hope.json's", t["detections"] == sum(bc.values()) and
+      all(col(tb, c) == bc[c] for c in bc), t["detections"])
+want = (f"{tb['nothing']['box']} of the {col(tb, 'box')} `box` calls sit on no object, and a confident detection "
+        f"finds only {sum(tb['cylinder'].values())} of the {t['objects']['cylinder']} cans (all {tb['cylinder']['box']} called `box`, none `cylinder`)")
+check("RESULTS confusion: box calls on nothing, cans found", want in text2b and tb["cylinder"]["cylinder"] == 0, want)
+sh = cf["sim_hard_val"]["det_hard_none.pt"]["score>0.3"]["table"]
+on = lambda tab: sum(tab[r][c] for r in ("box", "cylinder", "sphere") for c in tab[r])
+want = (f"names {sum(sh[c][c] for c in ('box', 'cylinder', 'sphere')):,} of {on(sh):,} matched objects correctly and its "
+        f"{sum(sh['nothing'].values())} unmatched detections split {' / '.join(str(sh['nothing'][c]) for c in ('box', 'cylinder', 'sphere'))}")
+check("RESULTS confusion: hard model in sim", want in text2b, want)
+se = cf["sim_hard_val"]["det_easy_none.pt"]["score>0.3"]["table"]
+want = (f"calls {se['cylinder']['box']} of the {sum(se['cylinder'].values()):,} cylinders it finds and {se['sphere']['box']} of the "
+        f"{sum(se['sphere'].values())} spheres `box`, names only {se['box']['cylinder'] + se['box']['sphere']} of "
+        f"{sum(se['box'].values()):,} found boxes anything else, and {se['nothing']['box']} of its {sum(se['nothing'].values())} "
+        f"unmatched detections are `box`")
+check("RESULTS confusion: easy model on hard sim", want in text2b, want)
+bgm = load("real_hope_gap.json")["models"]["hard"]["background_masked"]
+want = (f"from {bgm['background_grey']['hit50_above_0.3']:.3f} to "
+        f"{bgm['background_grey_objects_mean_colour']['hit50_above_0.3']:.3f}, which fits")
+check("RESULTS confusion: masking rows quoted", want in text2b, want)
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)

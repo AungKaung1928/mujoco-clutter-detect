@@ -123,6 +123,24 @@ check("best IoU: side-by-side neighbour is 0", G.best_iou(np.array([[0, 0, 0, 0,
 check("best IoU: diagonal neighbour is 0", G.best_iou(np.array([[0, 0, 0, 0, 10, 10, .9]], float),
                                                      np.array([[0, 0, 20, 20, 30, 30]], float)), [0.0])
 
+print("\nconfusion table: which class lands on which object (confusion_real_hope.py)")
+import confusion_real_hope as CF
+# image 0: a box, a can, and an ignored object (listed once per scored class, as load() does)
+cg = np.array([[0, 0, 0, 0, 10, 10], [0, 1, 20, 0, 30, 10],
+               [0, 0, 40, 0, 50, 10], [0, 1, 40, 0, 50, 10]], float)
+ci = np.array([False, False, True, True])
+cd = np.array([[0, 0, 0, 0, 10, 10, .9],        # on the box, called box
+               [0, 0, 20, 0, 30, 10, .8],       # on the can, called box
+               [0, 2, 20, 0, 30, 10, .7],       # second detection on the can: it is taken -> nothing
+               [0, 1, 40, 0, 50, 10, .6],       # on the ignored object (counted once, not twice)
+               [0, 0, 100, 100, 110, 110, .5],  # on nothing
+               [0, 0, 0, 0, 10, 10, .1]], float)  # under the score threshold
+r = CF.confusion(cd, cg, ci, 0.3)
+got = [[r["table"][row][c] for c in C.CLASSES] for row in ("box", "cylinder", "sphere", "ignored", "nothing")]
+check("confusion table, hand case", got, [[1, 0, 0], [1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 0, 1]])
+check("confusion: detections counted", r["detections"], 5)
+check("confusion: scored objects per class", [r["objects"][c] for c in C.CLASSES], [1, 1, 0])
+
 if len(sys.argv) > 1:
     print("\nreal HOPE labels fed back as detections")
     imgs, gts, ign, meta = E.load(sys.argv[1])

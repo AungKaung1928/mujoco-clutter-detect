@@ -968,6 +968,29 @@ IoU ≥ 0.5, against 0.078 for the same boxes on a photo of another scene (diffe
 0.073 to 0.308 by scene bootstrap, 95 %). Above chance, but three of four confident boxes
 match no object at IoU 0.5: confident, right-sized, and mostly in the wrong place.
 
+**Where the `box` calls land** (`confusion_real_hope.py`, `runs/real_hope_confusion.json`, measured 2026-12-23,
+inference only, 27 s). Each detection above 0.3 is matched class-agnostically at IoU 0.5 to the object it sits on:
+
+| `hard` model, 398 detections above 0.3 | called `box` | `cylinder` | `sphere` |
+|---|---|---|---|
+| on a box (275 scored) | 34 | 0 | 0 |
+| on a can (310 scored) | 9 | 0 | 0 |
+| on an ignored object | 46 | 9 | 1 |
+| on nothing | 264 | 5 | 30 |
+
+The collapse is mostly not cans given the wrong name: 264 of the 353 `box` calls sit on no object, and a
+confident detection finds only 9 of the 310 cans (all 9 called `box`, none `cylinder`). Cylinder recall is 0
+because the cans are not localised, and the few that are get the wrong class.
+The preference is not in the sim. The same model on `hard/val` names 8,937 of 8,950 matched objects correctly
+and its 32 unmatched detections split 10 / 14 / 8. It appears under a shift, also one with no photo in it:
+the `easy` model on `hard/val` (fixed look against randomised hue, table and light) calls 513 of the 1,192
+cylinders it finds and 186 of the 872 spheres `box`, names only 26 of 1,413 found boxes anything else, and 412 of its
+681 unmatched detections are `box`. `box` is the class this detector falls back to when the appearance is unfamiliar.
+Why that class is not measured. One reading, untested: a box is the only primitive with straight edges and
+corners inside its outline (faces at different brightness), and printed labels, text and clutter put that
+evidence everywhere; flattening the print (masking rows above) lifts confident boxes on an object from 0.393 to 0.640,
+which fits but does not isolate it. The test is the same table for a model trained on `texl`.
+
 ## Block 2 — closed
 
 What was measured, in one paragraph. On a tilted-camera tabletop with exact
