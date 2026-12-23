@@ -49,7 +49,7 @@ ref = mm["ref"]
 B = ref["score"]["mAP"]
 
 expected = {
-    "classical `bgsub+ws`": [f"{base['bgsub+ws']['mAP']:.4f}", "—", f"{onnx['classical_ms']:.2f}", "—"],
+    "classical `bgsub+ws`": [f"{base['bgsub+ws']['mAP']:.4f}", "—", "see below", "—"],
     "fp32, ONNX Runtime": [f"{B:.4f}", "—", f"{ref['latency_ms']['1t']:.2f}", f"{ref['latency_ms']['4t']:.2f}"],
     "INT8 static, MinMax": [f"{mm['score']['mAP']:.4f}", delta(mm["score"]["mAP"], B),
                             f"{mm['latency_ms']['1t']:.2f}", f"{mm['latency_ms']['4t']:.2f}"],
@@ -322,6 +322,16 @@ slow = [100 * (med(r, "int8 end to end") / med(r, "classical bgsub+ws") - 1) for
 claim = (f"INT8 is {min(fast):.0f}–{max(fast):.0f} % faster than the classical pipeline as a model, "
          f"but end to end on one thread it is {min(slow):.0f}–{max(slow):.0f} % slower")
 check("re-timing ranges", claim in text and min(slow) > 0, f"RESULTS must contain {claim!r}")
+rng = lambda v: f"{min(v):.2f}–{max(v):.2f}"
+CL = "classical bgsub+ws"
+for want in (f"| Python, {len(ev)} runs (`edge_vs_classical.py`) | {rng([med(r, CL) for r in ev])} | {rng([med(r, 'int8 model') for r in ev])} | "
+             f"{rng([med(r, 'int8 end to end') for r in ev])} | {min(slow):.0f}–{max(slow):.0f} % slower |",
+             f"| C++ detector, {len(c6)} runs (`cpp/bench.py --classical`) | {rng([r['classical_ms_p50']['e2e_ms'] for r in c6])} | "
+             f"{rng([r['cpp_ms_p50']['model_ms'] for r in c6])} | {rng([r['cpp_ms_p50']['e2e_ms'] for r in c6])} | "
+             f"{min(gap):.1f}–{max(gap):.1f} % faster |"):
+    check(f"same-session table {want[2:14]}", want in README_LINES, f"README must contain {want!r}")
+want = f"timed the classical pipeline at {onnx['classical_ms']:.2f} ms, so do not compare those two"
+check("the two sessions are named", want in README_LINES[6] and f"The {mm['latency_ms']['1t']:.2f} ms and" in README_LINES[6], want)
 r0, r2, r3 = ev
 loads = [load(f"edge_vs_classical{x}.json")["load1"] for x in ("_r2", "_r3")]
 for want in (f"classical {med(r0, 'classical bgsub+ws'):.2f} ms, INT8 model only {med(r0, 'int8 model'):.2f} ms, "

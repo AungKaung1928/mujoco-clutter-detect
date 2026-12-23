@@ -4,17 +4,24 @@ Detects boxes, cylinders and spheres on a simulated tabletop: 0.91 mAP@[.5:.95] 
 
 ![Detections on hard/val: dashed white ground truth, solid coloured predictions, centre heatmap beside each image](out/cnn_detections.png)
 
-`hard/val`, 2000 images, 8992 objects, one training seed (0). Latency = model time, batch 1, one x86 box, idle; add 0.18 ms decode for end to end. Measured 2026-09-23 (steps 3, 5: 2026-09-06).
+`hard/val`, 2000 images, 8992 objects, one training seed (0). Latency = model time, batch 1, one x86 box, idle; add 0.18 ms decode for end to end. The 1.38 ms and the other fp32 / INT8 times come from the quantisation session of 2026-09-23; step 5's own session (2026-09-06) timed the classical pipeline at 2.13 ms, so do not compare those two. Speed against the classical pipeline is the second table.
 
 | graph | mAP@[.5:.95] | Δ mAP | ms, 1 thread | ms, 4 threads | MB |
 |---|---|---|---|---|---|
-| classical `bgsub+ws` (single-threaded) | 0.5322 | — | **2.13** | — | — |
+| classical `bgsub+ws` (single-threaded) | 0.5322 | — | see below | — | — |
 | fp32, ONNX Runtime | **0.9107** | — | 3.57 | 1.52 | 1.53 |
 | INT8 static, MinMax (= Entropy, same SHA-256) | 0.9097 | −0.0010 | **1.38** | **0.61** | 0.42 |
 | INT8 dynamic (weights only) | 0.9097 | −0.0010 | 1.82 | 1.54 | 0.41 |
 | pruned 25 % channels, fine-tuned 3 ep | 0.8919 | −0.0189 | 2.84 | — | 1.02 |
 | pruned 50 % channels, fine-tuned 3 ep | 0.8454 | −0.0653 | 2.42 | — | 0.58 |
 | pruned 50 % + INT8 | 0.8411 | −0.0697 | 1.25 | — | 0.18 |
+
+Timed together, one thread, first 200 `hard/val` images, ms per image, range over the runs:
+
+| session | classical | INT8 model only | INT8 end to end | INT8 end to end vs classical |
+|---|---|---|---|---|
+| Python, 3 runs (`edge_vs_classical.py`) | 1.65–1.80 | 1.39–1.56 | 1.81–1.94 | 6–10 % slower |
+| C++ detector, 6 runs (`cpp/bench.py --classical`) | 1.45–1.79 | 1.27–1.53 | 1.37–1.66 | 0.5–7.8 % faster |
 
 Sim to real does not hold yet: on 50 real photos (HOPE) the `hard`-trained detector scores mAP 0.0063. The diagnosis is in [docs/RESULTS.md](docs/RESULTS.md#step-7--real-photos-hope-measured-2026-11-21).
 
