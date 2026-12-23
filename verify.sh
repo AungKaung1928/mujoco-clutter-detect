@@ -29,7 +29,7 @@ hr() { printf '\n=== %s ===\n' "$1"; }
 have_data() { [ -f "data/hard/val_images.npy" ]; }
 have_ckpt() { [ -f "runs/det_hard_none.pt" ]; }
 
-hr "1/6  AP metric -- 15 hand-computed cases"
+hr "1/6  AP metric -- 29 hand-computed cases"
 # Every expected value derived on paper. A test that records what the code
 # printed last time proves only that the code is deterministic.
 "$PY" test_ap.py || exit 1

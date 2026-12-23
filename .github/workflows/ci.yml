@@ -20,7 +20,7 @@ jobs:
         run: |
           pip install --index-url https://download.pytorch.org/whl/cpu \
               --extra-index-url https://pypi.org/simple -r requirements.txt
-      - name: AP metric, 15 hand-computed cases
+      - name: AP metric, 29 hand-computed cases
         run: python test_ap.py
       - name: target encoding is invertible
         run: python test_detector.py

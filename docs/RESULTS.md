@@ -124,7 +124,8 @@ From a fresh clone.
 git clone <this repo URL>
 cd mujoco-clutter-detect
 python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt
+pip install --index-url https://download.pytorch.org/whl/cpu \
+    --extra-index-url https://pypi.org/simple -r requirements.txt
 
 python gen_dataset.py --regime hard --n 200 --smoke   # smallest useful run
 python gen_dataset.py --regime hard --n 12000
@@ -166,7 +167,7 @@ both change the numbers. Override either if your machine wants a different
 rendering backend.
 
 Tiered on purpose. The first two tiers need no dataset and no weights — they run
-the 15 hand-computed AP cases and the encode/decode inverse check, which are the
+the 29 hand-computed AP cases and the encode/decode inverse check, which are the
 two places a silent bug would invalidate every number below. They take under a
 minute; tier 3 adds the step-6 checks (INT8 round trip, pruning rewiring exactness)
 and also needs no data. The later tiers need `data/` (2.9 GB, gitignored) and `runs/*.pt`, and
@@ -223,7 +224,7 @@ about a detector's score comes back to what `ap.py` does; calling a library teac
 none of it. Semantics follow pycocotools closely enough to be comparable, and the places
 they differ are marked in the source.
 
-**15 hand-computed unit cases** in `test_ap.py`. Every expected value is derived
+**29 hand-computed unit cases** in `test_ap.py`. Every expected value is derived
 on paper, not captured from a previous run — a test that records whatever the
 code happened to print proves only that the code is deterministic. Three of them
 are worth stating because they are counter-intuitive and each one is a real bug

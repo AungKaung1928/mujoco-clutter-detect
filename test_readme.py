@@ -542,6 +542,8 @@ for want in summ:
 # docs/RESULTS.md constants quoted from the code (gen_dataset.py, detector.py) and the n = 53 caveat (quant_minmax.json counts)
 import math  # noqa: E402
 import re  # noqa: E402
+import subprocess  # noqa: E402
+import sys  # noqa: E402
 gen_src = open(os.path.join(HERE, "gen_dataset.py"), encoding="utf-8").read()
 tv = re.search(r"g0 = rng.uniform\(([\d.]+), ([\d.]+)\)", gen_src).groups()
 ov = re.search(r"hsv_to_rgb\(rng.uniform\(0, 1\), rng.uniform\([\d.]+, [\d.]+\), rng.uniform\(([\d.]+), ([\d.]+)\)\)", gen_src).groups()
@@ -773,6 +775,13 @@ check("RESULTS confusion: masking rows quoted", want in text2b, want)
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)
 check("How it works: detector params", f"`detector.py`: {round(det['params'] / 1000)}k-parameter" in " ".join(LINES), det["params"])
+
+# test_ap.py's case count is quoted in five places; the result lines it prints are the source
+out = subprocess.run([sys.executable, "test_ap.py"], capture_output=True, text=True).stdout
+n_ap = len(re.findall(r"^  (?:ok|FAIL) ", out, re.M))
+for path, times in (("README.md", 1), ("docs/RESULTS.md", 2), ("verify.sh", 1), (".github/workflows/ci.yml", 1)):
+    quoted = re.findall(r"(\d+) hand-computed", open(path).read())
+    check(f"AP case count in {path}", quoted == [str(n_ap)] * times, f"{quoted} against {n_ap}")
 
 print(f"\n{'FAILED: ' + ', '.join(FAILED) if FAILED else 'all passed'}")
 raise SystemExit(1 if FAILED else 0)

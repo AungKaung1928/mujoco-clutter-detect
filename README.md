@@ -29,7 +29,7 @@ python3 -m venv .venv && . .venv/bin/activate        # first time only
 pip install --index-url https://download.pytorch.org/whl/cpu \
     --extra-index-url https://pypi.org/simple -r requirements.txt   # first time only
 ./verify.sh
-# AP metric (15 hand-computed cases), target encoding, INT8 round trip: all "ok", under a minute.
+# AP metric (29 hand-computed cases), target encoding, INT8 round trip: all "ok", under a minute.
 # Without the 2.9 GB dataset it stops at tier 3 and prints how to render the data.
 python test_readme.py   # the result numbers in this README and the main docs/RESULTS.md claims against runs/*.json (not every number in RESULTS.md)
 ```
