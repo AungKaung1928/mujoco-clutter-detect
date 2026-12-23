@@ -1046,7 +1046,7 @@ of the real gap is something else; piles, real shapes and camera pose are not se
 
 What this does not show: one training seed, so the interval covers the choice of photo scenes, not training
 luck. `texl` changes two things at once, printed labels on the objects and procedural textures on the table; a
-model trained on `tex` would separate them and was not trained. The photos were already used for the diagnosis
+model trained with a textured table and plain-colour objects would separate them; that regime does not exist yet. The photos were already used for the diagnosis
 that picked this texture. Training ran on 4 threads beside other jobs with two 10-minute pauses, so the img/s in
 `runs/log_texl_none.txt` and the latency in `runs/det_texl_none.json` are not performance numbers.
 
