@@ -179,7 +179,8 @@ def box_scale(boxes):
 def evaluate_size_strata(dets, gts, edges, n_classes=len(C.CLASSES)):
     """Full AP per size band, with COCO ignore semantics on both sides. Valid
     because a detection's size is something the detector actually reports."""
-    dets, gts = np.asarray(dets, np.float64), np.asarray(gts, np.float64)
+    dets = np.asarray(dets, np.float64).reshape(-1, 7)      # an empty list is (0, 7), as in evaluate()
+    gts = np.asarray(gts, np.float64).reshape(-1, 6)
     ds, gs = box_scale(dets[:, 2:6]), box_scale(gts[:, 2:6])
     out = {}
     for lo, hi in zip(edges[:-1], edges[1:]):

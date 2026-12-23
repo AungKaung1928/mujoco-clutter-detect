@@ -163,6 +163,15 @@ vb = ap.recall_by_visibility([det(0, 0, B, 0.9)], [gt(0, 0, B), gt(0, 0, B2)], [
 check("visibility 0.5 is in [0.5, 1.01)", vb[(0.5, 1.01)]["recall"], 1.0)
 check("visibility band [0, 0.5) holds only the missed gt", vb[(0.0, 0.5)]["recall"], 0.0)
 
+# empty inputs given as plain lists (what a caller with no detections has in hand)
+st = ap.evaluate_size_strata([], [gt(0, 0, B)], [0, 100], n_classes=1)
+check("size strata: empty detection list", float(st[(0, 100)]["ap"][0, 0]), 0.0,
+      note="raised IndexError before")
+check("no detections and no ground truth", ap.evaluate([], [])["mAP"], float("nan"))
+check("detections but no ground truth at all",
+      ap.evaluate([det(0, 0, B, 0.9)], [], n_classes=1)["mAP"], float("nan"),
+      note="undefined, not zero")
+
 print()
 if FAILED:
     print(f"{len(FAILED)} FAILED: {FAILED}")

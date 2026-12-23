@@ -106,7 +106,7 @@ def encode(boxes, cls, grid, stride=STRIDE, max_obj=8):
         if w <= 0 or h <= 0:
             continue
         fx, fy = (b[0] + b[2]) / 2 / stride, (b[1] + b[3]) / 2 / stride
-        cx, cy = int(fx), int(fy)
+        cx, cy = int(np.floor(fx)), int(np.floor(fy))    # floor, not int(): -0.5 is cell -1, not cell 0
         if not (0 <= cx < grid and 0 <= cy < grid):
             continue
         draw_gaussian(hm[int(k)], cx, cy, gaussian_radius(h, w))

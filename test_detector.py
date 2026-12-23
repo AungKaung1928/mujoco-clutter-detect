@@ -247,6 +247,69 @@ def test_geometric_flips_about_half_the_time():
                 for _ in range(400))
     assert 160 < flips < 240, flips
 
+def test_centre_just_left_of_the_frame_is_skipped():
+    """A centre at x = -2 px is cell -0.5. int() rounds toward zero and put it in cell 0
+    with offset -0.5; floor puts it in cell -1, outside the grid, where the bounds check drops it."""
+    for box in ([-10.0, 10.0, 6.0, 30.0], [10.0, -10.0, 30.0, 6.0]):       # left, top
+        hm, _, _, _, mask = D.encode(np.array([box]), np.array([0]), 48)
+        assert mask.sum() == 0 and hm.max() == 0.0, (box, mask)
+
+
+def test_object_at_the_frame_border_roundtrips():
+    """Boxes flush with the frame corners: the Gaussian is cut at the border (no wrap to the
+    other side), the peak is still exactly 1 and decode returns the box."""
+    grid = 48
+    boxes = np.array([[0.0, 0.0, 6.0, 7.0],              # cell (0, 0)
+                      [182.0, 180.0, 192.0, 192.0]])     # cell (46, 46)
+    hm, ind, wh, off, mask = D.encode(boxes, np.array([0, 0]), grid)
+    assert mask[:2].tolist() == [1.0, 1.0] and ind[:2].tolist() == [0, 46 * grid + 46]
+    assert hm[0, 0, 0] == 1.0 and hm[0, 46, 46] == 1.0
+    assert hm[0, 0, -1] == 0.0 and hm[0, -1, 0] == 0.0   # nothing wrapped round
+    b, _, s = D.decode(torch.from_numpy(hm)[None], _dense(ind[:2], wh[:2], grid),
+                       _dense(ind[:2], off[:2], grid), k=2)
+    got = b[0].numpy()[np.argsort(b[0].numpy()[:, 0])]
+    assert np.allclose(got, boxes, atol=1e-3) and np.allclose(s[0].numpy(), 1.0), got
+
+
+def test_more_than_max_obj_boxes_keeps_the_first_eight():
+    """encode() has 8 slots (scenes hold at most 6 objects). A ninth box gets no slot and no
+    heatmap peak; nothing is written out of bounds."""
+    boxes = np.array([[8.0 + 20 * i, 40.0, 24.0 + 20 * i, 60.0] for i in range(9)])
+    hm, ind, _, _, mask = D.encode(boxes, np.zeros(9, int), 48)
+    assert mask.sum() == 8 and len(ind) == 8 and (hm[0] == 1.0).sum() == 8
+
+
+class _Silent(torch.nn.Module):
+    """A detector that sees nothing: heatmap 0 everywhere."""
+    def forward(self, x):
+        g = x.shape[-1] // D.STRIDE
+        return torch.zeros(len(x), D.N_CLS, g, g), torch.zeros(len(x), 2, g, g), torch.zeros(len(x), 2, g, g)
+
+
+def test_no_detections_is_an_empty_table_and_ap_zero():
+    """An all-zero heatmap makes every cell a 'peak' of score 0; the score threshold must
+    drop them all. The empty table has 7 columns and scores AP 0, not an error."""
+    import ap as AP
+    import train_det as T
+    imgs = np.zeros((3, 64, 64, 3), np.uint8)
+    dets = T.predict(_Silent(), imgs, 64)
+    assert dets.shape == (0, 7)
+    gts = np.array([[0, 0, 4.0, 4.0, 20.0, 20.0]])
+    assert AP.evaluate(dets, gts)["mAP"] == 0.0
+    assert T.quick_map(_Silent(), imgs, gts, 64) == 0.0
+
+
+def test_equal_adjacent_peaks_both_survive():
+    """Known limit of the 3x3 keep: two neighbouring cells with exactly the same score are
+    both the maximum of their window, so both come back. fp32 scores do not tie; the INT8
+    heatmap sits on a few dozen levels and does. cpp/detect_ort.cpp keeps the same rule
+    (v == m), so the two decoders stay identical."""
+    hm = torch.zeros(1, 1, 8, 8)
+    hm[0, 0, 4, 4] = hm[0, 0, 4, 5] = 0.7
+    z = torch.zeros(1, 2, 8, 8)
+    _, _, scores = D.decode(hm, z, z, k=3)
+    assert np.allclose(scores[0].numpy(), [0.7, 0.7, 0.0])
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for f in fns:
