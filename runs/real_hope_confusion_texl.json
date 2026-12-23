@@ -1,0 +1,152 @@
+{
+ "iou": 0.5,
+ "k": 10,
+ "real": {
+  "det_texl_none.pt": {
+   "score>0.3": {
+    "objects": {
+     "box": 275,
+     "cylinder": 310,
+     "sphere": 0
+    },
+    "detections": 278,
+    "table": {
+     "box": {
+      "box": 33,
+      "cylinder": 4,
+      "sphere": 0
+     },
+     "cylinder": {
+      "box": 40,
+      "cylinder": 10,
+      "sphere": 7
+     },
+     "sphere": {
+      "box": 0,
+      "cylinder": 0,
+      "sphere": 0
+     },
+     "ignored": {
+      "box": 27,
+      "cylinder": 16,
+      "sphere": 2
+     },
+     "nothing": {
+      "box": 78,
+      "cylinder": 18,
+      "sphere": 43
+     }
+    }
+   },
+   "score>0.02": {
+    "objects": {
+     "box": 275,
+     "cylinder": 310,
+     "sphere": 0
+    },
+    "detections": 500,
+    "table": {
+     "box": {
+      "box": 49,
+      "cylinder": 7,
+      "sphere": 1
+     },
+     "cylinder": {
+      "box": 57,
+      "cylinder": 13,
+      "sphere": 22
+     },
+     "sphere": {
+      "box": 0,
+      "cylinder": 0,
+      "sphere": 0
+     },
+     "ignored": {
+      "box": 42,
+      "cylinder": 22,
+      "sphere": 7
+     },
+     "nothing": {
+      "box": 146,
+      "cylinder": 49,
+      "sphere": 85
+     }
+    }
+   }
+  }
+ },
+ "sim_hard_val": {
+  "det_texl_none.pt": {
+   "score>0.3": {
+    "objects": {
+     "box": 3099,
+     "cylinder": 2960,
+     "sphere": 2933
+    },
+    "detections": 8926,
+    "table": {
+     "box": {
+      "box": 3039,
+      "cylinder": 18,
+      "sphere": 1
+     },
+     "cylinder": {
+      "box": 5,
+      "cylinder": 2923,
+      "sphere": 2
+     },
+     "sphere": {
+      "box": 2,
+      "cylinder": 3,
+      "sphere": 2890
+     },
+     "ignored": {
+      "box": 0,
+      "cylinder": 0,
+      "sphere": 0
+     },
+     "nothing": {
+      "box": 15,
+      "cylinder": 22,
+      "sphere": 6
+     }
+    }
+   },
+   "score>0.02": {
+    "objects": {
+     "box": 3099,
+     "cylinder": 2960,
+     "sphere": 2933
+    },
+    "detections": 11069,
+    "table": {
+     "box": {
+      "box": 3067,
+      "cylinder": 22,
+      "sphere": 3
+     },
+     "cylinder": {
+      "box": 10,
+      "cylinder": 2943,
+      "sphere": 4
+     },
+     "sphere": {
+      "box": 3,
+      "cylinder": 6,
+      "sphere": 2919
+     },
+     "ignored": {
+      "box": 0,
+      "cylinder": 0,
+      "sphere": 0
+     },
+     "nothing": {
+      "box": 794,
+      "cylinder": 756,
+      "sphere": 542
+     }
+    }
+   }
+  }
+ }
+}

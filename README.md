@@ -23,7 +23,7 @@ Timed together, one thread, first 200 `hard/val` images, ms per image, range ove
 | Python, 3 runs (`edge_vs_classical.py`) | 1.65–1.80 | 1.39–1.56 | 1.81–1.94 | 6–10 % slower |
 | C++ detector, 6 runs (`cpp/bench.py --classical`) | 1.45–1.79 | 1.27–1.53 | 1.37–1.66 | 0.5–7.8 % faster |
 
-Sim to real does not hold yet: on 50 real photos (HOPE) the `hard`-trained detector scores mAP 0.0063. The diagnosis is in [docs/RESULTS.md](docs/RESULTS.md#step-7--real-photos-hope-measured-2026-11-21).
+Sim to real does not hold yet: on 50 real photos (HOPE) the `hard`-trained detector scores mAP 0.0063. Training on objects with printed-label textures helps, 0.0151 (class-agnostic 0.0084 → 0.0427, difference 0.0147 to 0.0611 at 95 %), and is still far from usable. The diagnosis is in [docs/RESULTS.md](docs/RESULTS.md#step-7--real-photos-hope-measured-2026-11-21).
 
 ## Quick start
 

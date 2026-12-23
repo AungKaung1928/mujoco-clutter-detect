@@ -1,0 +1,24 @@
+{
+ "model": "runs/det_texl_none.pt",
+ "n": 300,
+ "seed": 10000,
+ "regimes": {
+  "hard": {
+   "mAP": 0.8743,
+   "agnostic_mAP": 0.8737
+  },
+  "tex": {
+   "mAP": 0.7668,
+   "agnostic_mAP": 0.8102
+  },
+  "texl": {
+   "mAP": 0.8694,
+   "agnostic_mAP": 0.8698
+  }
+ },
+ "hard_val": {
+  "n": 2000,
+  "mAP": 0.8765,
+  "agnostic_mAP": 0.8776
+ }
+}

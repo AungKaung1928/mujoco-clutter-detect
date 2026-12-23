@@ -781,6 +781,46 @@ want = (f"from {bgm['background_grey']['hit50_above_0.3']:.3f} to "
         f"{bgm['background_grey_objects_mean_colour']['hit50_above_0.3']:.3f}, which fits")
 check("RESULTS confusion: masking rows quoted", want in text2b, want)
 
+# docs/RESULTS.md step 7: the texl training run (real_hope_texl.json and its confusion / texture-shift files)
+rt = load("real_hope_texl.json")
+mh, mt, pr = rt["models"]["det_hard_none.pt"], rt["models"]["det_texl_none.pt"], rt["paired"]
+check("texl: hard row equals real_hope.json", mh == hh)
+ci = lambda v: f"{v[0]:.4f} to {v[1]:.4f}"
+ch, ct = (m["ci95_agnostic_mAP_minus_chance_by_scene"] for m in (mh, mt))
+rule = ct[0] > 0 and pr["ci95_by_scene"][0] > 0
+check("texl: verdict follows the rule", rule == ("By the rule above, the `texl` model transfers better" in text2b), (ct, pr))
+for row in (f"| mAP@[.5:.95], per class | {mh['mAP']:.4f} | {mt['mAP']:.4f} |",
+            f"| class-agnostic mAP | {mh['agnostic_mAP']:.4f} | {mt['agnostic_mAP']:.4f} |",
+            f"| minus chance, 95 % by scene (rule 1) | {ci(ch)} | {ci(ct)} |",
+            f"| `texl` minus `hard`, same draws, 95 % (rule 2) | | +{pr['agnostic_mAP_difference']:.4f} ({ci(pr['ci95_by_scene'])}) |",
+            f"| class-agnostic recall@0.5 (chance) | {mh['agnostic_recall50']:.3f} ({mh['chance_agnostic_recall50']:.3f}) | "
+            f"{mt['agnostic_recall50']:.3f} ({mt['chance_agnostic_recall50']:.3f}) |",
+            f"| recall@0.5 box / cylinder | {mh['recall50_box']:.3f} / {mh['recall50_cylinder']:.3f} | "
+            f"{mt['recall50_box']:.3f} / {mt['recall50_cylinder']:.3f} |"):
+    check(f"texl row: {row[:45]}", row in LINES, row)
+tx = load("real_hope_confusion_texl.json")["real"]["det_texl_none.pt"]["score>0.3"]
+tt = tx["table"]
+for label, r in (("on a box", "box"), ("on a can", "cylinder"), ("on an ignored object", "ignored"), ("on nothing", "nothing")):
+    row = f"| {label}, `texl` model | {' | '.join(str(tt[r][c]) for c in ('box', 'cylinder', 'sphere'))} |"
+    check(f"texl confusion row: {label}", row in LINES, row)
+cans, boxes = sum(tt["cylinder"].values()), sum(tt["box"].values())
+want = (f"`box` calls on no object fall from {tb['nothing']['box']} to {tt['nothing']['box']}, and confident detections find "
+        f"{cans} of the {tx['objects']['cylinder']} cans instead of {sum(tb['cylinder'].values())}.")
+check("texl: box calls on nothing, cans found", want in text2b, want)
+want = (f"{tt['cylinder']['box']} of those {cans} are called `box`, and confident hits on boxes stay flat "
+        f"({sum(tb['box'].values())} before, {boxes} now). Half of the confident detections "
+        f"({sum(tt['nothing'].values())} of {tx['detections']}) still sit on nothing")
+check("texl: naming, boxes, nothing", want in text2b, want)
+st = load("texture_shift_texl.json")
+for r in ("hard", "tex", "texl"):
+    row = f"| 300 `{r}` renders | {ts[r]['agnostic_mAP']:.4f} | {st['regimes'][r]['agnostic_mAP']:.4f} |"
+    check(f"texl in sim: {r}", row in LINES, row)
+want = f"on all {st['hard_val']['n']:,} `hard/val` images falls from {det['mAP']:.4f} to {st['hard_val']['mAP']:.4f}"
+check("texl: cost on plain objects", want in text2b, want)
+want = (f"printed-label textures helps, {mt['mAP']:.4f} (class-agnostic {mh['agnostic_mAP']:.4f} → {mt['agnostic_mAP']:.4f}, "
+        f"difference {ci(pr['ci95_by_scene'])} at 95 %)")
+check("texl: README sentence", want in text2b, want)
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)

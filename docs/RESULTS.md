@@ -936,8 +936,8 @@ class-agnostic numbers are fair).
 A regime for that, built and checked before any training: `texl` (`gen_dataset.label_images`) puts
 printed-label-like textures on the objects (high-contrast bands, blocks and thick text; a first try
 with fine 128-texel print barely moved the number, scratch only). Detail inside the object boxes rises to 1894.6 against
-671.3 for `tex` and 2587.4 on the photos (`render_detail.py`). Whether a model trained on it
-transfers better is the next measurement; it needs a cpuguard training run.
+671.3 for `tex` and 2587.4 on the photos (`render_detail.py`). A model trained on it
+is measured below, under the plan written before that training.
 The textures alone reproduce the failure inside the sim (`texture_shift.py`, `runs/texture_shift.json`,
 300 fresh renders each, inference only): the `hard` model scores class-agnostic mAP 0.9108 on
 `hard` renders (the first 300 val images, pixel for pixel), 0.1047 on `tex` and 0.0720 on `texl`. A model
@@ -1007,6 +1007,57 @@ which fits but does not isolate it. The test is the same table for a model train
 - No second arm and no tuning on the photos. Any later run on them is exploratory.
 - Known limits: one training seed; the 24 label textures are one fixed bank, so the `texl` renders test new
   scenes, not new labels; the diagnosis that led here used the same 50 photos.
+
+**Result of the `texl` run, measured 2026-12-24.** By the rule above, the `texl` model transfers better: both
+intervals lie above 0. It is still not a usable detector on the photos.
+
+| on the 50 photos, top 10 per image | `hard` | `texl` |
+|---|---|---|
+| mAP@[.5:.95], per class | 0.0063 | 0.0151 |
+| class-agnostic mAP | 0.0084 | 0.0427 |
+| minus chance, 95 % by scene (rule 1) | -0.0002 to 0.0183 | 0.0203 to 0.0674 |
+| `texl` minus `hard`, same draws, 95 % (rule 2) | | +0.0343 (0.0147 to 0.0611) |
+| class-agnostic recall@0.5 (chance) | 0.089 (0.048) | 0.255 (0.036) |
+| recall@0.5 box / cylinder | 0.131 / 0.000 | 0.182 / 0.058 |
+
+Where its 278 detections above 0.3 land (`runs/real_hope_confusion_texl.json`), same matching as the table above:
+
+| `texl` model, 278 detections above 0.3 | called `box` | `cylinder` | `sphere` |
+|---|---|---|---|
+| on a box, `texl` model | 33 | 4 | 0 |
+| on a can, `texl` model | 40 | 10 | 7 |
+| on an ignored object, `texl` model | 27 | 16 | 2 |
+| on nothing, `texl` model | 78 | 18 | 43 |
+
+`box` calls on no object fall from 264 to 78, and confident detections find 57 of the 310 cans instead of 9.
+The gain is in finding cans, not in naming them: 40 of those 57 are called `box`, and confident hits on boxes
+stay flat (34 before, 37 now). Half of the confident detections (139 of 278) still sit on nothing.
+
+| in the sim, class-agnostic mAP | `hard` | `texl` |
+|---|---|---|
+| 300 `hard` renders | 0.9108 | 0.8737 |
+| 300 `tex` renders | 0.1047 | 0.8102 |
+| 300 `texl` renders | 0.0720 | 0.8698 |
+
+The cost on plain objects: per-class mAP on all 2,000 `hard/val` images falls from 0.9107 to 0.8765. The score on
+`tex`, whose object textures the model never saw, says it did not only memorise the 24 labels.
+Closing the texture gap in the sim (0.0720 to 0.8698) moves the photos only from 0.0084 to 0.0427, so most
+of the real gap is something else; piles, real shapes and camera pose are not separated here.
+
+What this does not show: one training seed, so the interval covers the choice of photo scenes, not training
+luck. `texl` changes two things at once, printed labels on the objects and procedural textures on the table; a
+model trained on `tex` would separate them and was not trained. The photos were already used for the diagnosis
+that picked this texture. Training ran on 4 threads beside other jobs with two 10-minute pauses, so the img/s in
+`runs/log_texl_none.txt` and the latency in `runs/det_texl_none.json` are not performance numbers.
+
+```bash
+python gen_dataset.py --regime texl --n 12000
+python train_det.py --regime texl --epochs 25 --no-cross --state runs/state_texl.pt \
+    --save runs/det_texl_none.json --ckpt runs/det_texl_none.pt
+python eval_real_hope.py --root <hope/val> --ckpt runs/det_hard_none.pt runs/det_texl_none.pt --paired --out runs/real_hope_texl.json
+python confusion_real_hope.py --root <hope/val> --ckpt runs/det_texl_none.pt --out runs/real_hope_confusion_texl.json
+python texture_shift.py --ckpt runs/det_texl_none.pt --full-val --out runs/texture_shift_texl.json
+```
 
 ### From box to table position, measured 2026-12-23
 

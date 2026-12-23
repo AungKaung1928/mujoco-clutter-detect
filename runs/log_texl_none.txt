@@ -1,0 +1,38 @@
+regime texl  aug none  params 380,631  fit 10500 tune 1500 val 2000  25 epochs x 328 steps
+  ep   1/25  loss 2.3560  hm 1.6663  wh 4.050  off 0.2846      70 img/s
+  ep   2/25  loss 0.9341  hm 0.6477  wh 1.013  off 0.1851      69 img/s
+  ep   3/25  loss 0.5867  hm 0.3773  wh 0.613  off 0.1482      60 img/s
+  ep   4/25  loss 0.4551  hm 0.2738  wh 0.492  off 0.1321      70 img/s
+  ep   5/25  loss 0.3781  hm 0.2161  wh 0.429  off 0.1191      73 img/s   tune mAP 0.7191
+  ep   6/25  loss 0.3334  hm 0.1808  wh 0.396  off 0.1131      81 img/s
+  ep   7/25  loss 0.2954  hm 0.1534  wh 0.364  off 0.1056      60 img/s
+  ep   8/25  loss 0.2648  hm 0.1305  wh 0.338  off 0.1004      58 img/s
+  ep   9/25  loss 0.2390  hm 0.1111  wh 0.314  off 0.0966      53 img/s
+  ep  10/25  loss 0.2214  hm 0.0984  wh 0.299  off 0.0932      56 img/s   tune mAP 0.8231
+  ep  11/25  loss 0.2066  hm 0.0881  wh 0.285  off 0.0900      56 img/s
+  ep  12/25  loss 0.1874  hm 0.0730  wh 0.268  off 0.0875      14 img/s
+  ep  13/25  loss 0.1783  hm 0.0668  wh 0.260  off 0.0855      70 img/s
+  ep  14/25  loss 0.1628  hm 0.0545  wh 0.262  off 0.0822      55 img/s
+  ep  15/25  loss 0.1484  hm 0.0444  wh 0.244  off 0.0795      50 img/s   tune mAP 0.8443
+  ep  16/25  loss 0.1335  hm 0.0335  wh 0.233  off 0.0767      65 img/s
+  ep  17/25  loss 0.1181  hm 0.0230  wh 0.225  off 0.0726      64 img/s
+  ep  18/25  loss 0.1037  hm 0.0148  wh 0.211  off 0.0677      76 img/s
+  ep  19/25  loss 0.0930  hm 0.0091  wh 0.202  off 0.0637      75 img/s
+  ep  20/25  loss 0.0842  hm 0.0058  wh 0.193  off 0.0592      69 img/s   tune mAP 0.8645
+  ep  21/25  loss 0.0777  hm 0.0041  wh 0.184  off 0.0552      75 img/s
+  ep  22/25  loss 0.0733  hm 0.0031  wh 0.178  off 0.0523      76 img/s
+  ep  23/25  loss 0.0696  hm 0.0026  wh 0.173  off 0.0496      74 img/s
+  ep  24/25  loss 0.0675  hm 0.0024  wh 0.172  off 0.0479      14 img/s
+  ep  25/25  loss 0.0661  hm 0.0022  wh 0.169  off 0.0469      76 img/s   tune mAP 0.8666
+
+[cnn/none] texl  (trained here)
+  detections            11219 (5.61/img)   gt 8989 (4.49/img)
+  mAP@[.5:.95]          0.8676        AP50 0.9889   AP75 0.9810
+  class-agnostic mAP    0.8685        AP50 0.9899   <- localisation only
+  detection rate @.5    0.9054        <- found at all, class ignored
+  per class             box 0.861   cylinder 0.876   sphere 0.866
+  by size (terciles)    0-25px 0.708   25-32px 0.797   32-999px 0.817
+  recall by visibility  0.0-0.5 0.747 (n=42)   0.5-0.9 0.987 (n=917)   0.9-1.0 1.000 (n=8030)
+  latency               8.61 ms/img
+
+wrote runs/det_texl_none.json
