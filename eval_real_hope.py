@@ -87,7 +87,9 @@ def load(root):
 
 def scene_bootstrap(dets, moved, gts, ign, meta, n_boot=500, seed=0):
     """95 % interval of class-agnostic mAP minus its chance control, resampling whole scenes
-    (photos of one scene share objects and layout, so they are not independent)."""
+    (photos of one scene share objects and layout, so they are not independent).
+    `moved` can also be another model's detections: both are scored on the same draws, so the
+    interval is then for the paired difference between the two models (`--paired`)."""
     one = lambda x: np.c_[x[:, :1], np.zeros(len(x)), x[:, 2:]]
     scenes = sorted({m["scene"] for m in meta})
     by_scene = {sc: [i for i, m in enumerate(meta) if m["scene"] == sc] for sc in scenes}
@@ -107,7 +109,7 @@ def scene_bootstrap(dets, moved, gts, ign, meta, n_boot=500, seed=0):
     return [round(float(x), 4) for x in np.percentile(diff, [2.5, 97.5])]
 
 
-def main(root, ckpts, out, k=10, boot=500):
+def main(root, ckpts, out, k=10, boot=500, paired=False):
     imgs, gts, ign, meta = load(root)
     n_pos = {c: int(((gts[:, 1] == C.CLS_ID[c]) & ~ign).sum()) for c in ("box", "cylinder")}
     sizes = np.sqrt((gts[~ign, 4] - gts[~ign, 2]) * (gts[~ign, 5] - gts[~ign, 3]))
@@ -122,6 +124,7 @@ def main(root, ckpts, out, k=10, boot=500):
                max_recall_at_k=round(float(np.minimum(per_img, k).sum() / per_img.sum()), 3))
     print(f"{len(imgs)} images, objects {n_pos}, ignored entries {int(ign.sum())}, "
           f"median object {res['object_px_median']} px at {IMG_SIZE} px")
+    all_dets = {}
     for path in ckpts:
         if path.endswith(".onnx"):          # fp32 or INT8 graph, 1 thread, same decode as torch
             import export_onnx as E
@@ -131,6 +134,7 @@ def main(root, ckpts, out, k=10, boot=500):
             model = D.build(ck)
             model.load_state_dict(ck["model"])
             dets = predict(model, imgs, IMG_SIZE, k=k)
+        all_dets[os.path.basename(path)] = dets
         r = AP.evaluate(dets, gts, gt_ignore=ign)
         one = lambda x: np.c_[x[:, :1], np.zeros(len(x)), x[:, 2:]]   # every class -> 0
         ra = AP.evaluate(one(dets), one(gts), n_classes=1, gt_ignore=ign)
@@ -153,6 +157,12 @@ def main(root, ckpts, out, k=10, boot=500):
                    scene_bootstrap(dets, moved, gts, ign, meta, boot) if boot else None}
         res["models"][os.path.basename(path)] = row
         print(f"{os.path.basename(path):24s} " + "  ".join(f"{k} {v:.4f}" if isinstance(v, float) else f"{k} {v}" for k, v in row.items()))
+    if paired:
+        a, b = (os.path.basename(p) for p in ckpts)
+        ma, mb = (res["models"][m]["agnostic_mAP"] for m in (a, b))
+        res["paired"] = {"minuend": b, "subtrahend": a, "draws": boot, "agnostic_mAP_difference": round(mb - ma, 4),
+                         "ci95_by_scene": scene_bootstrap(all_dets[b], all_dets[a], gts, ign, meta, boot)}
+        print("paired", res["paired"])
     if out:
         with open(out, "w") as fh:
             json.dump(res, fh, indent=1)
@@ -165,6 +175,9 @@ if __name__ == "__main__":
     a.add_argument("--out", default="")
     a.add_argument("--boot", type=int, default=500, help="scene bootstrap draws (0 = skip; slow at --k 100)")
     a.add_argument("--k", type=int, default=10, help="detections kept per image (10 = the sim setting)")
+    a.add_argument("--paired", action="store_true", help="two checkpoints: also second minus first, same scene draws")
     args = a.parse_args()
+    if args.paired and (len(args.ckpt) != 2 or not args.boot):
+        a.error("--paired needs exactly two --ckpt and --boot > 0")
     torch.set_num_threads(1)
-    main(args.root, args.ckpt, args.out, args.k, args.boot)
+    main(args.root, args.ckpt, args.out, args.k, args.boot, args.paired)

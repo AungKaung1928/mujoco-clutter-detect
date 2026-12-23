@@ -73,6 +73,11 @@ check("interval spans both scenes", E.scene_bootstrap(dets_b, moved_b, gts_b, ig
 # a control identical to the detections must give a zero difference, not the detector's own mAP
 check("control equal to detections: zero", E.scene_bootstrap(dets_b, dets_b, gts_b, ign_b, meta_b, n_boot=200), [0.0, 0.0])
 
+# paired form: model B finds scene a, model A finds scene b. The same draws go to both, so B - A is
+# +1 on {a,a}, 0 on {a,b}, -1 on {b,b}. Against itself every draw must be 0 (unpaired draws would not be).
+dets_a = np.array([[0, 0, *miss, 0.9], [1, 0, *hit, 0.9]], float)
+check("paired: B - A spans -1..1", E.scene_bootstrap(dets_b, dets_a, gts_b, ign_b, meta_b, n_boot=200), [-1.0, 1.0])
+
 # Two scenes cannot tell a 95 % interval from a 90 % one. 20 one-photo scenes, 12 detected;
 # misses score lower, so the mAP of a resample depends only on its hit count h.
 # Replaying the same rng draws (choice over 20 sorted scenes = choice over 20 indices) gives the expected interval.

@@ -22,12 +22,12 @@ N = 300
 SEED = 10_000          # gen_dataset's val seed: the `hard` renders equal the first N val images
 
 
-def main(out):
-    ck = torch.load("runs/det_hard_none.pt", map_location="cpu", weights_only=False)
+def main(out, ckpt="runs/det_hard_none.pt"):
+    ck = torch.load(ckpt, map_location="cpu", weights_only=False)
     model = D.build(ck)
     model.load_state_dict(ck["model"])
     one = lambda x: np.c_[x[:, :1], np.zeros(len(x)), x[:, 2:]]
-    res = {"model": "runs/det_hard_none.pt", "n": N, "seed": SEED, "regimes": {}}
+    res = {"model": ckpt, "n": N, "seed": SEED, "regimes": {}}
     for regime in ("hard", "tex", "texl"):
         GD.generate(regime, N, 192, SEED, "evalprobe", "tilt")
         imgs = np.load(f"data/{regime}/evalprobe_images.npy")
@@ -44,6 +44,7 @@ def main(out):
 if __name__ == "__main__":
     a = argparse.ArgumentParser()
     a.add_argument("--out", default="")
+    a.add_argument("--ckpt", default="runs/det_hard_none.pt")
     args = a.parse_args()
     torch.set_num_threads(1)
-    main(args.out)
+    main(args.out, args.ckpt)

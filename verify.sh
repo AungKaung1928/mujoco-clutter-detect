@@ -44,6 +44,7 @@ hr "2/6  target encoding -- encode/decode are inverses; real-photo crop"
 "$PY" test_real_hope.py || exit 1
 "$PY" test_backbone.py || exit 1
 "$PY" test_table_position.py || exit 1
+"$PY" test_resume.py || exit 1
 "$PY" test_distractors.py || exit 1   # renders: needs MUJOCO_GL
 "$PY" test_top_labels.py || exit 1    # renders: needs MUJOCO_GL
 "$PY" test_occlusion.py || exit 1     # renders: needs MUJOCO_GL

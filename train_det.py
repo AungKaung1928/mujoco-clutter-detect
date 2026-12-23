@@ -179,7 +179,7 @@ def eval_on(model, regime, tag):
 
 
 def train(regime, aug, epochs, bs, lr, width, seed, tune_n, out_json, out_ckpt,
-          fit_n=0, cross=True, backbone="scratch"):
+          fit_n=0, cross=True, backbone="scratch", state=""):
     torch.manual_seed(seed)
     tr_i, tr_b, meta = C.load_split(ROOT, regime, "train")
     va_i, va_b, _ = C.load_split(ROOT, regime, "val")
@@ -206,9 +206,20 @@ def train(regime, aug, epochs, bs, lr, width, seed, tune_n, out_json, out_ckpt,
 
     print(f"regime {regime}  aug {aug}  params {model.n_params():,}  "
           f"fit {n_fit} tune {tune_n} val {len(va_i)}  {epochs} epochs x {len(dl)} steps")
-    hist = []
-    t0 = time.perf_counter()
-    for ep in range(epochs):
+    hist, first, spent = [], 0, 0.0
+    if state and os.path.exists(state):      # continue a run that was stopped between epochs
+        st = torch.load(state, weights_only=False)
+        run = [regime, aug, epochs, bs, lr, width, seed, n_fit, backbone]
+        if st["run"] != run:
+            raise SystemExit(f"{state} belongs to another run: {st['run']} against {run}")
+        model.load_state_dict(st["model"])
+        opt.load_state_dict(st["opt"])
+        sched.load_state_dict(st["sched"])
+        torch.set_rng_state(st["rng"])       # the shuffle order of the remaining epochs
+        hist, first, spent = st["hist"], st["epoch"], st["spent"]
+        print(f"  resumed {state} after epoch {first}")
+    t0 = time.perf_counter() - spent
+    for ep in range(first, epochs):
         ds.epoch = ep
         model.train()
         agg = np.zeros(4)
@@ -233,6 +244,12 @@ def train(regime, aug, epochs, bs, lr, width, seed, tune_n, out_json, out_ckpt,
             line += f"   tune mAP {m:.4f}"
             hist.append({"epoch": ep + 1, "tune_mAP": float(m), "loss": float(agg[0])})
         print(line, flush=True)
+        if state:
+            torch.save({"run": [regime, aug, epochs, bs, lr, width, seed, n_fit, backbone], "epoch": ep + 1,
+                        "model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
+                        "rng": torch.get_rng_state(), "hist": hist, "spent": time.perf_counter() - t0},
+                       state + ".tmp")
+            os.replace(state + ".tmp", state)
     train_s = time.perf_counter() - t0
 
     res = eval_on(model, regime, f"[cnn/{aug}] {regime}  (trained here)")
@@ -269,6 +286,7 @@ if __name__ == "__main__":
     a.add_argument("--no-cross", action="store_true")
     a.add_argument("--save", default="")
     a.add_argument("--ckpt", default="")
+    a.add_argument("--state", default="", help="file saved after every epoch; an existing one is resumed")
     a = a.parse_args()
     train(a.regime, a.aug, a.epochs, a.bs, a.lr, a.width, a.seed, a.tune_n, a.save,
-          a.ckpt, a.fit_n, not a.no_cross, a.backbone)
+          a.ckpt, a.fit_n, not a.no_cross, a.backbone, a.state)

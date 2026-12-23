@@ -40,6 +40,8 @@ jobs:
         run: python test_textures.py
       - name: box to table position, walkthrough data (no rendering)
         run: python test_table_position.py
+      - name: training stopped and resumed equals an unbroken run (no dataset)
+        run: python test_resume.py
       - name: edge/NOTES.md numbers equal the runs/*.json they cite
         run: python edge/test_notes.py
 

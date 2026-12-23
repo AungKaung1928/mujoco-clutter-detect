@@ -992,6 +992,22 @@ corners inside its outline (faces at different brightness), and printed labels, 
 evidence everywhere; flattening the print (masking rows above) lifts confident boxes on an object from 0.393 to 0.640,
 which fits but does not isolate it. The test is the same table for a model trained on `texl`.
 
+**Plan for the `texl` training run, written 2026-12-23 before the training.**
+
+- Trained: one model, `det_texl_none`. Everything but the training images is as for `det_hard_none`: 12,000
+  rendered images (10,500 fit, 1,500 tune), 25 epochs, batch 32, peak learning rate 2.5e-3, width 32, no
+  augmentation, seed 0. The epoch count is fixed; the final epoch is the model.
+- Measured on the 50 HOPE photos, once: `eval_real_hope.py`, top 10 detections per image, 500 scene draws.
+- Rule: "transfers better" is written only if both 95 % intervals lie above 0: (1) class-agnostic mAP of the
+  `texl` model minus its chance control, by scene bootstrap, and (2) class-agnostic mAP of the `texl` model minus
+  that of the `hard` model, with both models scored on the same scene draws (`--paired`). Anything else is
+  written as "no shown improvement".
+- Also reported, outside the rule: mAP on `hard/val` (the cost on plain objects), 300 `tex` and 300 `texl` renders
+  (`texture_shift.py`), and confident detections by class and on no object (`confusion_real_hope.py`).
+- No second arm and no tuning on the photos. Any later run on them is exploratory.
+- Known limits: one training seed; the 24 label textures are one fixed bank, so the `texl` renders test new
+  scenes, not new labels; the diagnosis that led here used the same 50 photos.
+
 ### From box to table position, measured 2026-12-23
 
 The detector stops at boxes in pixels. `table_position.py` takes one more step: the camera pose is known, so the
