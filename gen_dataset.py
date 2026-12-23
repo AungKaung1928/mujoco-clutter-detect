@@ -95,8 +95,8 @@ def label_images(seed=0, n=N_TEX, size=64):
 
 def make_model(img_size, regime=None):
     xml = open(os.path.join(ROOT, "scene.xml")).read()
-    if regime in ("tex", "texd", "texl"):
-        xml = xml.replace("<worldbody>", texture_assets(labels=regime == "texl") + "\n<worldbody>", 1)
+    if regime in ("tex", "texd", "texl", "table"):       # table: same bank as texl, so the same table textures
+        xml = xml.replace("<worldbody>", texture_assets(labels=regime in ("texl", "table")) + "\n<worldbody>", 1)
     if regime == "texd":
         dis = "\n".join(f'<body name="dis{i}" pos="{C.PARK_XY} {C.PARK_XY} 0">'
                          f'<geom name="dg{i}" type="capsule" size="0.02 0.02"/></body>' for i in range(N_DIS))
@@ -155,12 +155,15 @@ def sample_appearance(model, rng, regime, gids, table_gid, light_id):
         d = rng.uniform(0.4, 1.0)
         model.light_diffuse[light_id] = [d, d, d]
         model.geom_matid[table_gid] = -1
-        if regime in ("tex", "texd", "texl"):
+        if regime in ("tex", "texd", "texl", "table"):
             # The material's texture replaces the colour only when the geom rgba is
             # MuJoCo's default grey, so reset it; a third of objects keep a plain hue.
             for g in gids:
                 if rng.uniform() < 2 / 3:
-                    model.geom_matid[g] = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_MATERIAL, f"mo{rng.integers(N_TEX)}")
+                    mat = f"mo{rng.integers(N_TEX)}"
+                    if regime == "table":                # drawn, not applied: the random stream stays texl's
+                        continue
+                    model.geom_matid[g] = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_MATERIAL, mat)
                     model.geom_rgba[g] = [0.5, 0.5, 0.5, 1.0]
             model.geom_matid[table_gid] = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_MATERIAL, f"mt{rng.integers(N_TEX)}")
             model.geom_rgba[table_gid] = [0.5, 0.5, 0.5, 1.0]

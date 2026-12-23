@@ -941,8 +941,12 @@ is measured below, under the plan written before that training.
 The textures alone reproduce the failure inside the sim (`texture_shift.py`, `runs/texture_shift.json`,
 300 fresh renders each, inference only): the `hard` model scores class-agnostic mAP 0.9108 on
 `hard` renders (the first 300 val images, pixel for pixel), 0.1047 on `tex` and 0.0720 on `texl`. A model
-that never saw textured objects collapses on them in the sim too, most of the way down to the photos'
+that never saw textures collapses on them in the sim too, most of the way down to the photos'
 0.0084, so `texl` is a sim test bed for the failure that needs no real images.
+Corrected 2026-12-24: this paragraph blamed the objects, but both regimes also texture the table. On regime `table` (the
+`texl` scenes with plain-colour objects, `runs/texture_shift_table.json`, 300 renders) the `hard` model already
+falls to 0.2416. In the sim the textured table alone does most of the damage, and the object labels take the score from there
+to 0.0720. The photos behave differently: greying out their background barely helped (above).
 
 Global image statistics are not it either (`gap_real_hope.py`, `runs/real_hope_gap.json`,
 1 thread, 9 s). The real crops carry far more fine detail (texture or noise; the measure
@@ -1046,7 +1050,7 @@ of the real gap is something else; piles, real shapes and camera pose are not se
 
 What this does not show: one training seed, so the interval covers the choice of photo scenes, not training
 luck. `texl` changes two things at once, printed labels on the objects and procedural textures on the table; a
-model trained with a textured table and plain-colour objects would separate them; that regime does not exist yet. The photos were already used for the diagnosis
+model trained with a textured table and plain-colour objects could separate them (regime `table`, plan below). The photos were already used for the diagnosis
 that picked this texture. Training ran on 4 threads beside other jobs with two 10-minute pauses, so the img/s in
 `runs/log_texl_none.txt` and the latency in `runs/det_texl_none.json` are not performance numbers.
 
@@ -1058,6 +1062,57 @@ python eval_real_hope.py --root <hope/val> --ckpt runs/det_hard_none.pt runs/det
 python confusion_real_hope.py --root <hope/val> --ckpt runs/det_texl_none.pt --out runs/real_hope_confusion_texl.json
 python texture_shift.py --ckpt runs/det_texl_none.pt --full-val --out runs/texture_shift_texl.json
 ```
+
+**Plan for the control, regime `table`, written 2026-12-24 before any training. Not trained yet.**
+
+`texl` changed the objects and the table together. Regime `table` is `texl` with plain-colour objects: same scenes,
+sizes, poses, lights, table textures, labels and random stream; only object pixels differ (`test_table_regime.py`).
+
+- Train: one model, `det_table_none`, settings exactly as `det_texl_none` (12,000 images, 25 epochs, batch 32, 2.5e-3,
+  width 32, no augmentation, seed 0), final epoch.
+- Measure once on the 50 photos, top 10, 500 scene draws: class-agnostic mAP, `texl` minus `table` and `table` minus
+  `hard`, each paired on the same draws. In the sim: `hard/val`, and 300 renders each of `hard`, `table`, `texl`.
+- **Exploratory.** These 50 photos have already chosen the texture and judged the `texl` model. A result here is a
+  lead to check on other photos, not a confirmed cause.
+
+| 95 % interval on the photos | what will be written |
+|---|---|
+| `texl` minus `table` above 0 | with this seed, object textures add something beyond the table textures |
+| `texl` minus `table` contains 0 | not separated; this is not evidence that the table did it |
+| `texl` minus `table` below 0 | the object textures hurt; the table textures alone do better |
+| `table` minus `hard` above 0 | table textures help even with plain-colour objects |
+
+What the interval can detect: the `texl` minus `hard` interval, 0.0147 to 0.0611, is 0.0464 wide, a standard error of
+about 0.012. If `texl` minus `table` is as noisy, its interval clears 0 only for an observed difference of about 0.023 or more, and a
+true difference must be near 0.033 to be found four times in five. The whole gain was 0.0343. So the control is likely
+to answer only if the table gave almost none of the gain; if the two share it, expect "not separated".
+
+**Which run first: a second `texl` seed, then this control.** One run is about 64 minutes of compute (3,840 s for `texl`).
+
+- The interval covers the choice of photos, not training luck, and nobody has measured the spread between seeds on the
+  photos. The control compares two single runs, so a seed effect of 0.02 would look like an answer about textures.
+- The second seed tests the result already published, and it gives the first measure of that spread, without which the
+  control cannot be read.
+- Rule for the seed run (`--seed 1`, same images): the gain is written as repeated only if `texl` seed 1 minus `hard`
+  has a 95 % interval above 0 on the same draws; otherwise the text says it did not repeat. The difference between the two `texl` seeds is reported
+  either way. Two seeds give a rough size, not a distribution, and `hard` still has one.
+
+```bash
+python gen_dataset.py --regime table --n 12000
+python train_det.py --regime table --epochs 25 --no-cross --state runs/state_table.pt \
+    --save runs/det_table_none.json --ckpt runs/det_table_none.pt
+python eval_real_hope.py --root <hope/val> --ckpt runs/det_table_none.pt runs/det_texl_none.pt --paired --out runs/real_hope_table.json
+python eval_real_hope.py --root <hope/val> --ckpt runs/det_hard_none.pt runs/det_table_none.pt --paired --out runs/real_hope_table_hard.json
+```
+
+Measured before this training, inference only, class-agnostic mAP on 300 renders each (`texture_shift.py --regimes hard table texl`,
+`runs/texture_shift_table.json`, `runs/texture_shift_table_texl.json`):
+
+| renders | objects | table | `hard` model | `texl` model |
+|---|---|---|---|---|
+| `hard` | plain | plain | 0.9108 | 0.8737 |
+| `table` | plain | textured | 0.2416 | 0.8778 |
+| `texl` | labels | textured | 0.0720 | 0.8698 |
 
 ### From box to table position, measured 2026-12-23
 

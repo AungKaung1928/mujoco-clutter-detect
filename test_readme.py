@@ -821,6 +821,22 @@ want = (f"printed-label textures helps, {mt['mAP']:.4f} (class-agnostic {mh['agn
         f"difference {ci(pr['ci95_by_scene'])} at 95 %)")
 check("texl: README sentence", want in text2b, want)
 
+# docs/RESULTS.md step 7: table-only textures in the sim, and the plan for that control
+sh_h, sh_t = (load(f"texture_shift_table{x}.json")["regimes"] for x in ("", "_texl"))
+for r, o, tb_ in (("hard", "plain", "plain"), ("table", "plain", "textured"), ("texl", "labels", "textured")):
+    row = f"| `{r}` | {o} | {tb_} | {sh_h[r]['agnostic_mAP']:.4f} | {sh_t[r]['agnostic_mAP']:.4f} |"
+    check(f"table-only row: {r}", row in LINES, row)
+check("table-only files repeat texture_shift*.json", all(sh_h[r] == ts[r] and sh_t[r] == st["regimes"][r] for r in ("hard", "texl")))
+a0, a1, a2 = (sh_h[r]["agnostic_mAP"] for r in ("hard", "table", "texl"))
+check("table-only: 'does most of the damage'", f"falls to {a1:.4f}. In the sim the textured table alone does most of the damage" in text2b
+      and a0 - a1 > (a0 - a2) / 2, (a0, a1, a2))
+lo, hi = pr["ci95_by_scene"]
+se = (hi - lo) / (2 * 1.96)
+want = f"{lo:.4f} to {hi:.4f}, is {hi - lo:.4f} wide, a standard error of about {se:.3f}"
+check("control plan: width and standard error", want in text2b, want)
+want = f"observed difference of about {1.96 * se:.3f} or more, and a true difference must be near {2.8 * se:.3f}"
+check("control plan: detectable difference", want in text2b, want)
+
 # "How it works" names the model size; the tracked checkpoint's count is the source
 # gen_dataset.py draws integers(3, N_SLOTS + 1) objects per scene
 check("How it works: objects per scene", f"renders 3-{C.N_SLOTS} objects per scene" in " ".join(LINES), C.N_SLOTS)

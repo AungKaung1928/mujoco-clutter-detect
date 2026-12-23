@@ -71,7 +71,7 @@ def table(res, regimes, augs):
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser()
-    a.add_argument("--regimes", nargs="+", default=list(C.REGIMES))
+    a.add_argument("--regimes", nargs="+", default=["easy", "hard"])
     a.add_argument("--augs", nargs="+", default=AUGS)
     a.add_argument("--epochs", type=int, default=12)
     a.add_argument("--fit-n", type=int, default=6000)

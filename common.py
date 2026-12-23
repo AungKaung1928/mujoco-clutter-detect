@@ -102,8 +102,9 @@ def hsv_to_rgb(h, s, v):
     return [(v, t, p), (q, v, p), (p, v, t), (p, q, v), (t, p, v), (v, p, q)][i]
 
 
-REGIMES = ("easy", "hard", "tex", "texd", "texl")   # tex = hard + procedural textures; texd = tex + distractors (step 8);
-                                                    # texl = tex with printed-label-like object textures
+REGIMES = ("easy", "hard", "tex", "texd", "texl", "table")   # tex = hard + procedural textures; texd = tex + distractors (step 8);
+                                                    # texl = tex with printed-label-like object textures;
+                                                    # table = texl with plain-colour objects (the control for texl)
 
 
 def load_split(root, regime, split):

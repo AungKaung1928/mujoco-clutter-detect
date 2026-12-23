@@ -71,10 +71,12 @@ jobs:
         with:
           python-version: "3.10"
       - run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1-mesa-dri libgles2
-      - run: pip install mujoco==3.12.0 numpy
+      - run: pip install mujoco==3.12.0 numpy opencv-python-headless
       - name: distractor occlusion labelling (renders)
         run: python test_distractors.py
       - name: world labels vs overhead-camera segmentation boxes (renders)
         run: python test_top_labels.py
       - name: object-on-object occlusion labelling (renders)
         run: python test_occlusion.py
+      - name: regime table is texl with plain-colour objects, nothing else changed (renders)
+        run: python test_table_regime.py
