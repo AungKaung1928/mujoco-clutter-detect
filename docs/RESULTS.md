@@ -897,8 +897,10 @@ runs/detector_int8_minmax.onnx runs/detector_int8_dynamic.onnx`, 1 thread,
 (mAP 0.0063), static INT8 (calibrated on sim images only) gives 0.0061 and dynamic INT8 0.0059.
 INT8 moves real-photo mAP by at most 0.0004, far inside the scene-resampling spread above;
 quantisation neither causes nor fixes the failure.
-**Negative result: neither model transfers.** Randomisation helps (mAP 31×, box recall
-2% → 13%) but from almost nothing to almost nothing. Diagnostics, not in the table:
+**Negative result: neither model transfers.** Randomisation helps (mAP 0.0002 → 0.0063,
+roughly 30×, box recall 2% → 13%) but from almost nothing to almost nothing. (Corrected
+2026-12-24: this said 31×. The run file keeps four decimals, so the ratio is only known
+to lie between 25× and 42×.) Diagnostics, not in the table:
 class-agnostic recall@0.5 is 0.089 for `hard`, so localisation fails too, not only the
 class; keeping 100 peaks instead of 10 changes mAP by under 0.001 (`runs/real_hope_k100.json`),
 so the per-image cap is not the cause; above score 0.3 the `hard` model calls 353 of 398 detections `box`,

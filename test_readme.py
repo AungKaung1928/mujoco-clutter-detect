@@ -928,6 +928,9 @@ for name, want in [
     ("7: against chance", f"class-agnostic mAP {hh['agnostic_mAP']:.4f} against {hh['chance_agnostic_mAP']:.4f} by chance"),
     ("7: scene interval", f"puts the difference between {lo:.4f} and {hi:.4f} (95 %)"),
     ("7: randomisation helps", f"box recall {100 * he['recall50_box']:.0f}% → {100 * hh['recall50_box']:.0f}%)"),
+    ("7: randomisation ratio", f"(mAP {he['mAP']:.4f} → {hh['mAP']:.4f}, roughly 30×, box recall"),
+    ("7: ratio bounds from four decimals", f"lie between {(hh['mAP'] - 5e-5) / (he['mAP'] + 5e-5):.0f}× and "
+                                           f"{(hh['mAP'] + 5e-5) / (he['mAP'] - 5e-5):.0f}×"),
     ("7: textures in the sim", f"class-agnostic mAP {TS['hard']['agnostic_mAP']:.4f} on `hard` renders (the first 300 val images, pixel for pixel), "
                                f"{TS['tex']['agnostic_mAP']:.4f} on `tex` and {TS['texl']['agnostic_mAP']:.4f} on `texl`"),
     ("7: textured table alone", f"falls to {TST['table']['agnostic_mAP']:.4f}."),
@@ -936,6 +939,8 @@ for name, want in [
                                          f"{hh['agnostic_mAP']:.4f} to {HT['models']['det_texl_none.pt']['agnostic_mAP']:.4f}"),
 ]:
     check(f"RESULTS {name}", want in RES, want)
+check("RESULTS 7: 'roughly 30×' lies inside the bounds the four decimals allow",
+      (hh["mAP"] - 5e-5) / (he["mAP"] + 5e-5) <= 30 <= (hh["mAP"] + 5e-5) / (he["mAP"] - 5e-5), f"{hh['mAP']} / {he['mAP']}")
 
 print(f"\n{'FAILED: ' + ', '.join(FAILED) if FAILED else 'all passed'}")
 raise SystemExit(1 if FAILED else 0)
