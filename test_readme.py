@@ -849,5 +849,21 @@ for path, times in (("README.md", 1), ("docs/RESULTS.md", 2), ("verify.sh", 1), 
     quoted = re.findall(r"(\d+) hand-computed", open(path).read())
     check(f"AP case count in {path}", quoted == [str(n_ap)] * times, f"{quoted} against {n_ap}")
 
+print("README counts and timing conditions against the run files")
+README_TEXT = "\n".join(README_LINES)
+objects = load("decode_checks.json")["oracle_val"]["objects"]
+check("README object count (decode_checks.json, table_position.json)",
+      f", {objects} objects," in README_TEXT and load("table_position.json")["objects"] == objects, f"run files say {objects}")
+threads = sorted(int(k.rstrip("t")) for k in load("quant_minmax.json")["latency_ms"])
+check("README table header names the measured thread counts (quant_minmax.json)",
+      "| " + " | ".join(f"ms, {t} thread{'s' if t > 1 else ''}" for t in threads) + " |" in README_TEXT, f"latency_ms keys {threads}")
+py_runs = [load(f"edge_vs_classical{r}.json") for r in ("", "_r2", "_r3")]
+cpp_runs = [load(f"cpp_ort_classical{r}.json") for r in ("", "_r2", "_r3", "_r4", "_r5", "_r6")]
+n_img = {r["n_images"] for r in py_runs} | {int(r["images"].split("[:")[1].rstrip("]")) for r in cpp_runs}
+n_thr = {r["threads"] for r in py_runs + cpp_runs}
+check("README timing sentence: image count and thread count of all 9 timing runs",
+      n_thr == {1} and len(n_img) == 1 and f"Timed together, one thread, first {min(n_img)} `hard/val` images" in README_TEXT,
+      f"images {sorted(n_img)}, threads {sorted(n_thr)}")
+
 print(f"\n{'FAILED: ' + ', '.join(FAILED) if FAILED else 'all passed'}")
 raise SystemExit(1 if FAILED else 0)
