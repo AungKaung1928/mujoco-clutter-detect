@@ -865,5 +865,56 @@ check("README timing sentence: image count and thread count of all 9 timing runs
       n_thr == {1} and len(n_img) == 1 and f"Timed together, one thread, first {min(n_img)} `hard/val` images" in README_TEXT,
       f"images {sorted(n_img)}, threads {sorted(n_thr)}")
 
+print("docs/RESULTS.md sentences that no check read (found by changing each number in turn)")
+with open(os.path.join(HERE, "docs", "RESULTS.md"), encoding="utf-8") as f:
+    RES = " ".join(f.read().split())
+B, D, E, AB, O, T = (load("baseline_hard.json")["bgsub+ws"], load("det_hard_none.json"), load("det_easy_none.json"),
+                     load("ablation.json"), load("onnx.json"), load("table_position.json"))
+vis_n = load("quant_minmax.json")["score"]["vis_n"]
+size = [D["size_strata"][k] for k in sorted(D["size_strata"], key=lambda k: float(k.split("-")[0]))]
+cuts = sorted(float(k.split("-")[0]) for k in D["size_strata"])[1:]
+en, ep, eg, hn, hp = (AB[k] for k in ("easy/none", "easy/photo", "easy/geom", "hard/none", "hard/photo"))
+lat = O["latency_ms"]
+sci = lambda x: f"{x:.1e}".replace("e-0", "e-")
+strata = T["by_visible_fraction"]
+for name, want in [
+    ("2b: agnostic against class-aware AP50", f"class-agnostic AP50 **{B['agnostic_AP50']:.3f}** against class-aware AP50 **{B['AP50']:.3f}**"),
+    ("2b: recall by visibility", f"| ≥ 0.9 | {vis_n['0.9-1.0']} | {B['vis_recall']['0.9-1.0']:.3f} | | 0.5 – 0.9 | {vis_n['0.5-0.9']} | "
+                                 f"{B['vis_recall']['0.5-0.9']:.3f} |"),
+    ("2b: cost", f"**Cost:** {B['ms_per_img']:.2f} ms/img for the full pipeline"),
+    ("3: occluded sample", f"**n = {vis_n['0.0-0.5']}**. That is {100 * vis_n['0.0-0.5'] / sum(vis_n.values()):.1f}% of the dataset, and "
+                           f"{D['vis_recall']['0.0-0.5']:.3f} on {vis_n['0.0-0.5']} samples"),
+    ("3: AP75 against AP50", f"AP75 {D['AP75']:.4f} against AP50 {D['AP50']:.4f} — a {D['AP50'] - D['AP75']:.4f} gap. "
+                             f"The baseline lost {B['AP50'] - B['AP75']:.3f} between"),
+    ("3: eager latency", f"{D['ms_per_img']:.2f} ms against the classical pipeline's {B['ms_per_img']:.2f} ms"),
+    ("3: size terciles", f"By size tercile: {size[0]:.3f} (< {cuts[0]} px), {size[1]:.3f} ({cuts[0]}–{cuts[1]} px), {size[2]:.3f} (> {cuts[1]} px)"),
+    ("4: full-budget models", f"`easy/none` scores {E['mAP']:.4f} on `easy` and **{E['cross']['mAP']:.4f}** on `hard`; "
+                              f"`hard/none` scores {D['mAP']:.4f} on `hard`"),
+    ("4: photometric", f"{en['cross']['mAP']:.3f} → {ep['cross']['mAP']:.3f}, still {hn['mAP'] - ep['cross']['mAP']:.2f} short of simply "
+                       f"training on `hard` ({hn['mAP']:.3f})"),
+    ("4: geometric", f"{en['cross']['mAP']:.3f} → {eg['cross']['mAP']:.3f}, within"),
+    ("4: photometric on top of the randomiser", f"`hard/none` {hn['mAP']:.4f}, `hard/photo` {hp['mAP']:.4f}: **{hp['mAP'] - hn['mAP']:+.4f}**, "
+                                                f"for {100 * (hp['train_s'] / hn['train_s'] - 1):.0f}% more training time"),
+    ("4: transfer to easy", f"loses **{hn['mAP'] - hn['cross']['mAP']:.3f}** going to `easy` ({hn['mAP']:.4f} → {hn['cross']['mAP']:.4f}). "
+                            f"`easy/none` loses **{en['mAP'] - en['cross']['mAP']:.2f}** going"),
+    ("5: export difference per head", "heatmap {}, size {}, offset {} |".format(*map(sci, O["max_diff"]))),
+    ("5: decode time", f"is {O['decode_ms']:.2f} ms and runtime-independent"),
+    ("5: runtime ratio", f"worth {lat['torch_eager_8t'] / lat['onnxrt_8t']:.1f}× at 8 threads — and {lat['torch_eager_1t'] / lat['onnxrt_1t']:.1f}× at one"),
+    ("5: thread scaling", f"ORT: {lat['onnxrt_1t']:.2f} → {lat['onnxrt_4t']:.2f} → {lat['onnxrt_8t']:.2f} ms for 1 → 4 → 8 threads. "
+                          f"{lat['onnxrt_1t'] / lat['onnxrt_4t']:.1f}× from the first four, "
+                          f"{100 * (1 - lat['onnxrt_8t'] / lat['onnxrt_4t']):.0f}% from the next four"),
+    ("5: end to end against classical", f"{lat['onnxrt_8t'] + O['decode_ms']:.2f} ms vs {O['classical_ms']:.2f} ms end to end, "
+                                        f"with mAP {D['mAP']:.2f} vs {B['mAP']:.2f}"),
+    ("table position: plane and matching", f"number, {1000 * T['plane_z_m']:.0f} mm"),
+    ("table position: thresholds", f"detections above {T['score_threshold']}, matched to the same class at IoU {T['iou']} (`runs/table_position.json`"),
+    ("table position: headline", f"Over the {T['found']:,} of {T['objects']:,} objects it finds, the median is {T['position']['median_mm']} mm and the p95 "
+                                 f"{T['position']['p95_mm']} mm. The labelled boxes give {T['position_from_labelled_boxes']['median_mm']} mm"),
+]:
+    check(f"RESULTS {name}", want in RES, want)
+for r, label in zip(strata, ("≥ 98 %", "70–98 %", "10–70 %")):
+    check(f"RESULTS table position: objects {label} visible", (round(100 * r["from"]), round(100 * r["to"])) ==
+          tuple(int(x) for x in (label.replace("≥ ", "").replace(" %", "") + ("–100" if "≥" in label else "")).split("–"))
+          and f"| {label} | {r['n']:,} | {r['median_mm']} | {r['p95_mm']} |" in RES, str(r))
+
 print(f"\n{'FAILED: ' + ', '.join(FAILED) if FAILED else 'all passed'}")
 raise SystemExit(1 if FAILED else 0)
