@@ -1051,5 +1051,25 @@ check("RESULTS photometric augmentation recovers about half of the gap", 0.45 <=
 check("RESULTS discarded run file is tracked and named", os.path.exists(os.path.join(HERE, "runs", "onnx_after_ablation.json"))
       and "(kept as `runs/onnx_after_ablation.json`)" in RES and "(that run is not tracked" not in RES)
 
+# training time: train_s of the run file (epochs + the tune-split checks), epoch rates from the training log
+def _rates(name):
+    with open(os.path.join(HERE, "runs", name), encoding="utf-8") as f:
+        return [int(x) for x in re.findall(r"^\s+ep .*?(\d+) img/s", f.read(), re.M)]
+_dh, _rh, _rt = load("det_hard_none.json"), _rates("log_hard_none.txt"), _rates("log_texl_none.txt")
+_mh = round(_dh["train_s"] / 60)
+check("RESULTS hard training time and epoch rates", len(_rh) == _dh["epochs"]
+      and f"{_mh} min at {min(_rh)}–{max(_rh)} img/s on 8 threads." in RES and f"gives {_dh['train_s']:,.0f} s for the {_dh['epochs']} epochs" in RES
+      and f"directly after a {_mh}-minute training run" in RES and f"taken in-process after {_mh} minutes of training" in RES
+      and "34-minute training run" not in RES and "after 34 minutes of training" not in RES, (_mh, min(_rh), max(_rh)))
+_slow_ep = [i + 1 for i, r in enumerate(_rt) if r == min(_rt)]
+_rest = [r for r in _rt if r != min(_rt)]
+_epoch_s = lambda rs: sum(fit_t / r for r in rs)  # noqa: E731
+_pace = _epoch_s(_rest) * len(_rt) / len(_rest) + DT["train_s"] - _epoch_s(_rt)   # every epoch at the pace of the rest, plus the checks
+check("RESULTS texl run time: clock, the two slow epochs, pace of the rest", len(_rt) == DT["epochs"]
+      and (f"One run is about {_pace / 60:.0f} minutes of compute: the `texl` run took {DT['train_s']:,.0f} s by the clock ({DT['train_s'] / 60:.0f} min), "
+           f"with epochs {_slow_ep[0]} and {_slow_ep[1]} at {min(_rt)} img/s against {min(_rest)}–{max(_rest)} img/s for the other {len(_rest)}, "
+           f"and at the pace of those {len(_rest)} it is about {round(_pace, -1):,.0f} s.") in RES
+      and "One run is about 64 minutes" not in RES, (round(_pace), _slow_ep))
+
 print(f"\n{'FAILED: ' + ', '.join(FAILED) if FAILED else 'all passed'}")
 raise SystemExit(1 if FAILED else 0)

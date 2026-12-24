@@ -423,7 +423,7 @@ consistent with finding 3.
 
 The heatmap head is the direct generalisation of block 1's spatial soft-argmax. Soft-argmax reduces a feature map to *one* expected location, which is exactly why it cannot be used here: there are three to six objects and one expectation cannot describe them. The generalisation is to stop reducing the map at all — keep it at stride 4 (48×48 for a 192 px input), predict a per-class centre heatmap on it, and read every local maximum instead of the mean. Size and offset ride along as two more heads on the same feature map.
 
-380,631 parameters. Trained on 10,500 images with 1,500 held out of *train* to watch for divergence; **`val` was touched exactly once, at the very end**. 25 epochs, Adam + OneCycle, 34 min at 112–128 img/s on 8 threads.
+380,631 parameters. Trained on 10,500 images with 1,500 held out of *train* to watch for divergence; **`val` was touched exactly once, at the very end**. 25 epochs, Adam + OneCycle, 37 min at 90–128 img/s on 8 threads. (Corrected 2026-12-24: this said 34 min at 112–128 img/s, and two lines below said a 34-minute run; `runs/det_hard_none.json` gives 2,229 s for the 25 epochs with their 5 checks on the tune split, and the slowest epoch in `runs/log_hard_none.txt` ran at 90 img/s.)
 
 Three details that are load-bearing rather than decorative:
 
@@ -444,7 +444,7 @@ Encode and decode were verified as exact inverses *before* any training, the sam
 | detection rate @.5 | 0.6847 | 0.9433 | +0.259 |
 | latency | **2.02 ms** | 3.87 ms | 1.9× *slower* |
 
-*Latency row measured in-process, directly after a 34-minute training run. Step 5
+*Latency row measured in-process, directly after a 37-minute training run. Step 5
 re-measures both columns on an idle box: 2.13 ms against 2.93 ms (eager, 8 threads,
 decode included), i.e. 1.4× slower, not 1.9×. The rest of this table is unaffected —
 mAP does not depend on how hot the CPU was.*
@@ -668,7 +668,7 @@ limit. Three consequences, adopted for the rest of the track:
   unattended run, `runs/onnx.json` is the idle re-run — because a number that was
   silently replaced is worse than a number that was wrong.
 
-The 3.87 ms in step 3's table was taken in-process after 34 minutes of training and
+The 3.87 ms in step 3's table was taken in-process after 37 minutes of training and
 has the same problem; its footnote points here.
 
 ### Step 6 — Edge-AI: INT8 and pruning
@@ -1089,7 +1089,7 @@ about 0.012. If `texl` minus `table` is as noisy, its interval clears 0 only for
 true difference must be near 0.033 to be found four times in five. The whole gain was 0.0343. So the control is likely
 to answer only if the table gave almost none of the gain; if the two share it, expect "not separated".
 
-**Which run first: a second `texl` seed, then this control.** One run is about 64 minutes of compute (3,840 s for `texl`).
+**Which run first: a second `texl` seed, then this control.** One run is about 67 minutes of compute: the `texl` run took 5,218 s by the clock (87 min), with epochs 12 and 24 at 14 img/s against 50–81 img/s for the other 23, and at the pace of those 23 it is about 4,040 s. (Corrected 2026-12-24: this said about 64 minutes, 3,840 s for `texl`; neither number is in `runs/det_texl_none.json` or `runs/log_texl_none.txt`. The log does not say why the two epochs were slow.)
 
 - The interval covers the choice of photos, not training luck, and nobody has measured the spread between seeds on the
   photos. The control compares two single runs, so a seed effect of 0.02 would look like an answer about textures.
