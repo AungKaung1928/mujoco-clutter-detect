@@ -35,6 +35,8 @@ cd mujoco-clutter-detect
 python3 -m venv .venv && . .venv/bin/activate        # first time only
 pip install --index-url https://download.pytorch.org/whl/cpu \
     --extra-index-url https://pypi.org/simple -r requirements.txt   # first time only
+# with uv instead of the two lines above (uv stops at the first index that has a package, so it needs the strategy flag):
+# uv venv --python 3.10 .venv && . .venv/bin/activate && uv pip install --index-strategy unsafe-best-match --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements.txt
 ./verify.sh
 # AP metric (29 hand-computed cases), target encoding, INT8 round trip: all "ok", under a minute.
 # Without the 2.9 GB dataset it stops at tier 3 and prints how to render the data.
