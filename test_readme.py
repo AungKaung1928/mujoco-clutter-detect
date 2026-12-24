@@ -1039,5 +1039,17 @@ for s in WT["scenes"]:
     want = f"| {s['val_index']} | {seen('plain')} | {seen('painted')} |"
     check(f"RESULTS walkthrough picture {s['val_index']}: found and false peaks", want in RES, want)
 
+print("docs/RESULTS.md statements corrected on 2026-12-24, each built from its source")
+_o, _h, _ab = load("onnx.json")["latency_ms"], load("onnx_after_ablation.json")["latency_ms"], load("ablation.json")
+_slow = sorted(round(100 * (_h[k] / _o[k] - 1)) for k in ("onnxrt_8t", "torch_eager_8t"))
+_rec = (_ab["easy/photo"]["cross"]["mAP"] - _ab["easy/none"]["cross"]["mAP"]) / (_ab["hard/none"]["mAP"] - _ab["easy/none"]["cross"]["mAP"])
+check("RESULTS AP harness case count", RES.count(f"({n_ap} paper-derived cases") == 2 and "15 paper-derived" not in RES, n_ap)
+check("RESULTS discarded latency run: how much slower", f"was {_slow[0]}–{_slow[1]} % slower and discarded (both files kept)" in RES, _slow)
+check("RESULTS photometric augmentation recovers about half of the gap", 0.45 <= _rec <= 0.55 and "recovers only about half of the `easy`→`hard` gap" in RES
+      and "Photometric augmentation recovers about half of the gap and stops" in RES
+      and "recovers a third" not in RES and "only a third" not in RES, round(_rec, 3))
+check("RESULTS discarded run file is tracked and named", os.path.exists(os.path.join(HERE, "runs", "onnx_after_ablation.json"))
+      and "(kept as `runs/onnx_after_ablation.json`)" in RES and "(that run is not tracked" not in RES)
+
 print(f"\n{'FAILED: ' + ', '.join(FAILED) if FAILED else 'all passed'}")
 raise SystemExit(1 if FAILED else 0)

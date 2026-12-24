@@ -12,11 +12,11 @@ fp32 end to end on 8 threads: **1.20 ms** against the classical 2.13 ms, mAP ide
 
 **Key points**
 
-- **Detector beats the fitted classical pipeline by 0.38 mAP.** 0.9107 vs 0.5322 with a hand-written AP@[.5:.95] harness (15 paper-derived cases) on exact segmentation-buffer labels; per-class spread falls 0.304 → 0.006 and recall on objects under half visible goes 0.000 → 0.910 (n = 53).
+- **Detector beats the fitted classical pipeline by 0.38 mAP.** 0.9107 vs 0.5322 with a hand-written AP@[.5:.95] harness (29 paper-derived cases) on exact segmentation-buffer labels; per-class spread falls 0.304 → 0.006 and recall on objects under half visible goes 0.000 → 0.910 (n = 53).
 - **Static INT8 turns the one-thread loss into a win, as model time.** 3.57 → 1.38 ms at −0.0010 mAP, 2.6×, under the classical 2.13 ms (timed in one process with decode included it is 1.94 vs 1.80 ms, see the re-timing note above), every class within 0.0015 and recall under half visible unchanged at 0.910; 1.52 → 0.61 ms on four threads.
 - **Randomised appearance transfers, augmentation does not.** An `easy`-trained detector drops 0.9013 → 0.1465 under appearance shift (detection rate 0.29); photometric augmentation recovers only to 0.5214; on top of the randomiser it adds +0.0007 for 33 % more training time, and the randomised model loses only 0.005 going back to `easy`.
 - **Pruning is the wrong tool here (negative result).** 25 / 50 % of channels buy 20 / 32 % less latency (2.84 / 2.42 ms) for −0.019 / −0.065 mAP after fine-tuning; pruned 50 % + INT8 reaches 1.25 ms, under 10 % faster than INT8 alone, for seven points of mAP.
-- **Limits.** Only 10 % of objects are occluded and 0.6 % past half, so mAP is not occlusion-stressed; the first latency run, taken right after a 96-min training, was 17–27 % slower and discarded (both files kept); one x86 thread under ONNX Runtime is not a Jetson number.
+- **Limits.** Only 10 % of objects are occluded and 0.6 % past half, so mAP is not occlusion-stressed; the first latency run, taken right after a 96-min training, was 21–37 % slower and discarded (both files kept); one x86 thread under ONNX Runtime is not a Jetson number.
 
 
 ## Why the camera moved
@@ -102,7 +102,7 @@ top of every image — dead pixels, and a trivial cue for the network to latch o
    block 1's soft-argmax, which won there at 5× fewer parameters.
 4. **Augmentation ablation** — done. 2×4 grid, one budget. Photometric augmentation
    on top of the simulator's own randomisation buys **+0.0007 mAP** — nothing — and
-   recovers only a third of the `easy`→`hard` gap when the randomiser is absent.
+   recovers only about half of the `easy`→`hard` gap when the randomiser is absent.
    Training on the randomised regime is what transfers.
 5. **ONNX export and latency** — done. mAP identical through ONNX Runtime; **1.20 ms**
    end to end on 8 threads against the classical pipeline's 2.13 ms. Block 1's
@@ -523,7 +523,7 @@ shapes or the sizes changed between the two columns. This is the number the whol
 track is about: a policy trained in an un-randomised simulator meets the real world
 in exactly this way, and the failure is silent — no error, just boxes missing.
 
-**2. Photometric augmentation recovers a third of the gap and stops.** 0.147 → 0.521,
+**2. Photometric augmentation recovers about half of the gap and stops.** 0.147 → 0.521,
 still 0.35 short of simply training on `hard` (0.873). The mechanism is visible in
 what each one varies. Augmentation perturbs the *whole image* with one brightness,
 one contrast, one gamma, one channel gain — a global nuisance model. The randomiser
@@ -649,9 +649,11 @@ architecture, on a single thread. Both halves of that sentence are the result.
 
 **5. The first measurement was thrown away, and why is the most reusable finding
 here.** Step 5 first ran unattended at 14:06 on 2026-09-05, immediately after the
-96-minute ablation, and recorded ORT-8t **1.225 ms** and eager-8t **3.773 ms** (that run is not tracked in `runs/`). Same
+96-minute ablation, and recorded ORT-8t **1.225 ms** and eager-8t **3.773 ms** (kept as `runs/onnx_after_ablation.json`). Same
 weights, same code, same box, re-run idle the next morning: **1.014** and **2.750** —
 17% and 27% faster. The classical baseline moved 5% in the same comparison.
+
+(Corrected 2026-12-24, four statements on this page checked against the run files: the AP harness has 29 paper-derived cases, not 15; the discarded run was 21 % and 37 % slower than the idle one, which is the same pair as "17 % and 27 % faster" read the other way; photometric augmentation recovers about half of the gap, 0.375 of 0.727 mAP, not a third; and the discarded run's file is kept in `runs/`.)
 
 WSL exposes no temperature sensor, so the cause cannot be read directly. But the
 box had just finished 1.6 hours (96 min) at sustained 8-thread load, the multithreaded
@@ -1149,7 +1151,7 @@ Three pictures are an illustration; the measured drop over 300 is in step 7 (`ru
 ## Block 2 — closed
 
 What was measured, in one paragraph. On a tilted-camera tabletop with exact
-segmentation-buffer labels, a hand-written COCO AP harness (15 paper-derived cases,
+segmentation-buffer labels, a hand-written COCO AP harness (29 paper-derived cases,
 end-to-end controls) scored a fully fitted classical pipeline at **mAP 0.532** and a
 381k-parameter anchor-free heatmap detector at **0.911**, with the per-class spread
 collapsing from 0.30 to 0.006 and the classical occlusion cliff absent. Training
