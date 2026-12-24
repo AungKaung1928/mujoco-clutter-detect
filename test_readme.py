@@ -942,5 +942,102 @@ for name, want in [
 check("RESULTS 7: 'roughly 30×' lies inside the bounds the four decimals allow",
       (hh["mAP"] - 5e-5) / (he["mAP"] + 5e-5) <= 30 <= (hh["mAP"] + 5e-5) / (he["mAP"] - 5e-5), f"{hh['mAP']} / {he['mAP']}")
 
+print("docs/RESULTS.md step 6 settings and counts, and repeated result numbers, each built from its run file")
+QM, QP, QE, QD = (load(f"quant_{m}.json") for m in ("minmax", "percentile", "entropy", "dynamic"))
+P25, P50 = load("prune_25.json"), load("prune_50.json")
+HOT, DE, DT, RD, WT, EV, CO, SA = (load(f"{n}.json") for n in ("onnx_after_ablation", "det_easy_none", "det_texl_none", "render_detail",
+                                                                "walkthrough", "edge_vs_classical", "cpp_ort", "sanity_ap"))
+CF = load("real_hope_confusion.json")
+CH, CX = CF["real"]["det_hard_none.pt"]["score>0.3"], load("real_hope_confusion_texl.json")["real"]["det_texl_none.pt"]["score>0.3"]
+N_TS, N_TST = load("texture_shift.json")["n"], load("texture_shift_table.json")["n"]
+words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
+ref1t = QM["ref"]["latency_ms"]["1t"]
+less = lambda p: round(100 * (1 - p["latency_ms"]["onnxrt_1t"] / ref1t))  # noqa: E731
+points = words[round(100 * (P50["score_base"]["mAP"] - P50["int8"]["score"]["mAP"]))]
+hot, n_vis = HOT["latency_ms"], sum(vis_n.values())
+occluded = 100 * (vis_n["0.5-0.9"] + vis_n["0.0-0.5"]) / n_vis
+log_fit = lambda name: [int(x) for x in re.search(r"fit (\d+) tune (\d+)",  # noqa: E731
+                                                   open(os.path.join(HERE, "runs", name), encoding="utf-8").read()).groups()]
+(fit, tune), (fit_t, tune_t) = log_fit("log_hard_none.txt"), log_fit("log_texl_none.txt")
+cell_n, cell_ep = {AB[k]["n_fit"] for k in AB}, {AB[k]["epochs"] for k in AB}
+first_n = lambda s: int(re.search(r"\[:(\d+)\]", s).group(1))  # noqa: E731
+check("step 6 run files share calibration set, timing sample and fine-tune length",
+      len({q["calib_images"] for q in (QM, QP, QE)}) == 1 and {q["calib_split"] for q in (QM, QP, QE)} == {"train"}
+      and len({x["measured"]["n_time"] for x in (QM, QP, QE, QD, P25, P50)}) == 1
+      and P25["finetune"]["epochs"] == P50["finetune"]["epochs"] and "int8" in P25 and "int8" in P50)
+check("ablation cells share one budget; texl training set as in its log", len(cell_n) == 1 and len(cell_ep) == 1 and fit_t == DT["n_fit"],
+      (cell_n, cell_ep, fit_t))
+for name, want in [
+    ("6a: calibration images", f"MinMax, Percentile (99.99) and Entropy — on the same {QM['calib_images']} training images."),
+    ("6a: command", f"`nice -n 10 python quantize.py --calib {QM['calib_images']}` → `runs/quant_{{minmax,percentile,entropy,dynamic}}.json`"),
+    ("6a: timing sample", f"Every number in the table is one sample of {QM['measured']['n_time']} images"),
+    ("6b: command", f"`nice -n 10 python prune.py --ratios {P25['ratio']} {P50['ratio']} --finetune-epochs {P25['finetune']['epochs']} --int8` "
+                    f"→ `runs/prune_{{25,50}}.json`"),
+    ("6 finding 2: calibration size", f"): with {QP['calib_images']} images the percentile clip"),
+    ("6 finding 2: percentile against the others", f"Percentile 99.99 costs {QP['mAP_drop']:.4f}, "
+                                                   f"{words[round(QP['mAP_drop'] / QM['mAP_drop'])]} times the others"),
+    ("6 finding 4: points of mAP", f"under 10 % faster than static INT8 alone, for {points} points of mAP"),
+    ("key point: points of mAP", f"under 10 % faster than INT8 alone, for {points} points of mAP"),
+    ("step list 6: pruning", f"physically removed costs {P25['mAP_drop']:.3f} / {P50['mAP_drop']:.3f} mAP for {less(P25)} / {less(P50)} % less latency"),
+    ("step list 2b: baseline", f"done, mAP {B['mAP']:.3f} on `hard`. Metric before"),
+    ("step list 3: detector", f"done, mAP {D['mAP']:.3f} on `hard` against the baseline's {B['mAP']:.3f}."),
+    ("step list 4: photometric", f"buys **{hp['mAP'] - hn['mAP']:+.4f} mAP** — nothing"),
+    ("step list 5: end to end", f"**{lat['onnxrt_8t'] + O['decode_ms']:.2f} ms** end to end on 8 threads against the classical pipeline's "
+                                f"{O['classical_ms']:.2f} ms. Block 1's"),
+    ("re-timing: images and rounds", f"the same {EV['n_images']} `hard/val` images, {EV['rounds']} interleaved rounds (`edge_vs_classical.py`"),
+    ("re-timing: the claim it withdraws", f'"under the classical {O["classical_ms"]:.2f} ms with room to spare"'),
+    ("C++: threads, images, rounds", f"{CO['threads']} thread, batch 1, the first {first_n(CO['images'])} `hard/val` images, "
+                                     f"{CO['rounds']} interleaved rounds against Python's"),
+    ("limits: occlusion shares", f"Only {round(occluded)} % of objects are occluded and {100 * vis_n['0.0-0.5'] / n_vis:.1f} % past half"),
+    ("1: occlusion shares", f"Only {round(occluded)}% of objects are occluded at all and {100 * vis_n['0.0-0.5'] / n_vis:.1f}% are occluded past half."),
+    ("2a: tercile cuts", f"Terciles at {cuts[0]} and {cuts[1]} px show"),
+    ("2a: cost line counts", f"for {SA['n_img']} images × {SA['n_obj']} objects × {len(C.CLASSES)} classes × "
+                             f"{len(load('ap_by_iou.json')['iou_thrs'])} IoU thresholds."),
+    ("3: training set (log_hard_none.txt)", f"{D['params']:,} parameters. Trained on {fit:,} images with {tune:,} held out of *train*"),
+    ("3: epochs", f"at the very end**. {D['epochs']} epochs, Adam + OneCycle"),
+    ("4: budget per cell", f"{min(cell_n)} training images, {min(cell_ep)} epochs, same seed, same schedule"),
+    ("4: full-budget settings", "({} images, {}–{} epochs)".format(f"{DE['n_fit']:,}".replace(",", " "), DE["epochs"], D["epochs"])),
+    ("4: dataset size", f"for a {min(cell_n)}-image dataset: flip and shift are extra placements, which the randomiser only samples {min(cell_n)} times"),
+    ("4: cost of the photometric cells", f"({ep['train_s']:.0f} s vs {en['train_s']:.0f} s)"),
+    ("5 finding 5: the discarded run (onnx_after_ablation.json)", f"recorded ORT-8t **{hot['onnxrt_8t']:.3f} ms** and eager-8t **{hot['torch_eager_8t']:.3f} ms**"),
+    ("5 finding 5: idle against discarded", f"**{lat['onnxrt_8t']:.3f}** and **{lat['torch_eager_8t']:.3f}** — "
+                                            f"{round(100 * (1 - lat['onnxrt_8t'] / hot['onnxrt_8t']))}% and "
+                                            f"{round(100 * (1 - lat['torch_eager_8t'] / hot['torch_eager_8t']))}% faster."),
+    ("5 finding 5: classical in the same comparison", f"The classical baseline moved {round(100 * (O['classical_ms'] / HOT['classical_ms'] - 1))}% "
+                                                      f"in the same comparison."),
+    ("7: photos", f"runs both detectors on the {H['images']} labelled validation photos"),
+    ("7: photos behind the interval", f"by chance, but the {H['images']} photos come from"),
+    ("7: top k of the table", f"keeps the sim's top {H['k']} detections per image"),
+    ("7: top k of the second run", f"With the top {H100['k']} (`--k {H100['k']}`,"),
+    ("7: renders per set", f"`runs/render_detail.json`, {RD['n']} renders each"),
+    ("7: renders per regime", f"`runs/texture_shift.json`, {N_TS} fresh renders each"),
+    ("7: renders, table regime", f"`runs/texture_shift_table.json`, {N_TST} renders)"),
+    ("7: confusion matching", f"matched class-agnostically at IoU {CF['iou']} to the object it sits on"),
+    ("7: hard model detections", f"| `hard` model, {CH['detections']} detections above 0.3 |"),
+    ("7: cylinder recall", f"Cylinder recall is {hh['recall50_cylinder']:.0f} because"),
+    ("7: texl training set (log_texl_none.txt)", f"{fit_t + tune_t:,} rendered images ({fit_t:,} fit, {tune_t:,} tune), {DT['epochs']} epochs, batch 32, "
+                                                 f"peak learning rate 2.5e-3, width {DT['width']}, no augmentation, seed {DT['seed']}."),
+    ("7: texl measurement", f"Measured on the {HT['images']} HOPE photos, once: `eval_real_hope.py`, top {HT['k']} detections per image, "
+                            f"{HT['paired']['draws']} scene draws."),
+    ("7: texl table header", f"| on the {HT['images']} photos, top {HT['k']} per image | `hard` | `texl` |"),
+    ("7: texl model detections", f"Where its {CX['detections']} detections above 0.3 land"),
+    ("7: texl model detections, table", f"| `texl` model, {CX['detections']} detections above 0.3 |"),
+    ("7: the whole gain", f"The whole gain was {HT['paired']['agnostic_mAP_difference']:.4f}."),
+    ("7: renders in the plan's sim check", f"class-agnostic mAP on {N_TST} renders each (`texture_shift.py --regimes hard table texl`"),
+    ("table position: plane fitted on", f"labelled boxes of {first_n(T['plane_fitted_on']):,} training images"),
+    ("walkthrough: where the measured drop is", f"the measured drop over {N_TS} is in step 7 (`runs/texture_shift.json`)"),
+    ("5: when the tracked latency run was taken", f"Measured {O['measured'].split()[0]}, 1-minute load {load1m}, no other Python process, `nice -n 10`."),
+    ("5 finding 5: when the discarded run was taken", "Step 5 first ran unattended at {1} on {0}, immediately after the {2}-minute ablation".format(
+        *HOT["measured"].split()[:2], re.search(r"after (\d+) min", HOT["measured"]).group(1))),
+    ("limits: the discarded run", "the first latency run, taken right after a {}-min training, was".format(
+        re.search(r"after (\d+) min", HOT["measured"]).group(1))),
+]:
+    check(f"RESULTS {name}", want in RES, want)
+for s in WT["scenes"]:
+    seen = lambda v: (f"{len({d['object'] for d in s[v]['found'] if d['object'] >= 0})} of {len(s['objects'])}, "  # noqa: E731
+                      f"{sum(d['object'] < 0 for d in s[v]['found'])}")
+    want = f"| {s['val_index']} | {seen('plain')} | {seen('painted')} |"
+    check(f"RESULTS walkthrough picture {s['val_index']}: found and false peaks", want in RES, want)
+
 print(f"\n{'FAILED: ' + ', '.join(FAILED) if FAILED else 'all passed'}")
 raise SystemExit(1 if FAILED else 0)
