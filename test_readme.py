@@ -916,5 +916,26 @@ for r, label in zip(strata, ("≥ 98 %", "70–98 %", "10–70 %")):
           tuple(int(x) for x in (label.replace("≥ ", "").replace(" %", "") + ("–100" if "≥" in label else "")).split("–"))
           and f"| {label} | {r['n']:,} | {r['median_mm']} | {r['p95_mm']} |" in RES, str(r))
 
+H, H100, HT = load("real_hope.json"), load("real_hope_k100.json"), load("real_hope_texl.json")
+hh, he, hh100 = H["models"]["det_hard_none.pt"], H["models"]["det_easy_none.pt"], H100["models"]["det_hard_none.pt"]
+TS, TST, TSX = (load(f"texture_shift{t}.json")["regimes"] for t in ("", "_table", "_texl"))
+lo, hi = hh["ci95_agnostic_mAP_minus_chance_by_scene"]
+for name, want in [
+    ("7: objects scored", f"{H['objects']['box']} boxes and {H['objects']['cylinder']} cans scored"),
+    ("7: top-10 recall cap", f"caps recall at {H['max_recall_at_k']} here ({H['images_over_k']} of {H['images']} photos have more than {H['k']} scored objects)"),
+    ("7: top 100", f"`hard` reaches mAP {hh100['mAP']:.4f}, recall@0.5 {hh100['recall50_box']:.3f} box / {hh100['recall50_cylinder']:.3f} cylinder"),
+    ("7: chance recall", f"recall@0.5 {hh['chance_agnostic_recall50']:.3f} (top 10) and {hh100['chance_agnostic_recall50']:.3f} (top 100)"),
+    ("7: against chance", f"class-agnostic mAP {hh['agnostic_mAP']:.4f} against {hh['chance_agnostic_mAP']:.4f} by chance"),
+    ("7: scene interval", f"puts the difference between {lo:.4f} and {hi:.4f} (95 %)"),
+    ("7: randomisation helps", f"box recall {100 * he['recall50_box']:.0f}% → {100 * hh['recall50_box']:.0f}%)"),
+    ("7: textures in the sim", f"class-agnostic mAP {TS['hard']['agnostic_mAP']:.4f} on `hard` renders (the first 300 val images, pixel for pixel), "
+                               f"{TS['tex']['agnostic_mAP']:.4f} on `tex` and {TS['texl']['agnostic_mAP']:.4f} on `texl`"),
+    ("7: textured table alone", f"falls to {TST['table']['agnostic_mAP']:.4f}."),
+    ("7: labels take it from there", f"to {TST['texl']['agnostic_mAP']:.4f}. The photos behave differently"),
+    ("7: sim gap closed, photos barely", f"({TS['texl']['agnostic_mAP']:.4f} to {TSX['texl']['agnostic_mAP']:.4f}) moves the photos only from "
+                                         f"{hh['agnostic_mAP']:.4f} to {HT['models']['det_texl_none.pt']['agnostic_mAP']:.4f}"),
+]:
+    check(f"RESULTS {name}", want in RES, want)
+
 print(f"\n{'FAILED: ' + ', '.join(FAILED) if FAILED else 'all passed'}")
 raise SystemExit(1 if FAILED else 0)
