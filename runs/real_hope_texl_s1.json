@@ -1,0 +1,72 @@
+{
+ "images": 50,
+ "objects": {
+  "box": 275,
+  "cylinder": 310
+ },
+ "ignored_entries": 520,
+ "object_px_median": 27.9,
+ "crop_px": [
+  1080
+ ],
+ "models": {
+  "det_hard_none.pt": {
+   "mAP": 0.0063,
+   "AP50": 0.0218,
+   "AP_box": 0.0126,
+   "AP_cylinder": 0.0,
+   "recall50_box": 0.1309,
+   "recall50_cylinder": 0.0,
+   "agnostic_mAP": 0.0084,
+   "agnostic_AP50": 0.0277,
+   "agnostic_recall50": 0.0889,
+   "chance_agnostic_recall50": 0.0479,
+   "chance_agnostic_mAP": 0.0007,
+   "dets_above_0.3_by_class": {
+    "box": 353,
+    "cylinder": 14,
+    "sphere": 31
+   },
+   "ci95_agnostic_mAP_minus_chance_by_scene": [
+    -0.0002,
+    0.0183
+   ]
+  },
+  "det_texl_s1.pt": {
+   "mAP": 0.0174,
+   "AP50": 0.0455,
+   "AP_box": 0.0213,
+   "AP_cylinder": 0.0134,
+   "recall50_box": 0.1891,
+   "recall50_cylinder": 0.0581,
+   "agnostic_mAP": 0.0464,
+   "agnostic_AP50": 0.1383,
+   "agnostic_recall50": 0.265,
+   "chance_agnostic_recall50": 0.0239,
+   "chance_agnostic_mAP": 0.0002,
+   "dets_above_0.3_by_class": {
+    "box": 184,
+    "cylinder": 42,
+    "sphere": 49
+   },
+   "ci95_agnostic_mAP_minus_chance_by_scene": [
+    0.0241,
+    0.0686
+   ]
+  }
+ },
+ "chance_pairs_same_scene": 0,
+ "k": 10,
+ "images_over_k": 45,
+ "max_recall_at_k": 0.846,
+ "paired": {
+  "minuend": "det_texl_s1.pt",
+  "subtrahend": "det_hard_none.pt",
+  "draws": 500,
+  "agnostic_mAP_difference": 0.038,
+  "ci95_by_scene": [
+   0.0187,
+   0.0594
+  ]
+ }
+}

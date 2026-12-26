@@ -1099,6 +1099,30 @@ to answer only if the table gave almost none of the gain; if the two share it, e
   has a 95 % interval above 0 on the same draws; otherwise the text says it did not repeat. The difference between the two `texl` seeds is reported
   either way. Two seeds give a rough size, not a distribution, and `hard` still has one.
 
+**Result of the seed run, measured 2026-12-26.** By the rule above the gain is repeated: `texl` seed 1 minus `hard` is
++0.0380 (0.0187 to 0.0594 at 95 %) on the same scene draws. Same images and settings as seed 0, all 25 epochs, scored once.
+
+| on the 50 photos, top 10 per image | `hard` | `texl` seed 0 | `texl` seed 1 |
+|---|---|---|---|
+| mAP@[.5:.95], per class, by seed | 0.0063 | 0.0151 | 0.0174 |
+| class-agnostic mAP, by seed | 0.0084 | 0.0427 | 0.0464 |
+| minus `hard`, same draws, 95 % by scene | | +0.0343 (0.0147 to 0.0611) | +0.0380 (0.0187 to 0.0594) |
+| recall@0.5 box / cylinder, by seed | 0.131 / 0.000 | 0.182 / 0.058 | 0.189 / 0.058 |
+| mAP on its own sim val images (`texl/val`) | | 0.8676 | 0.8631 |
+
+- The two seeds differ by 0.0037 in class-agnostic mAP (0.0427 and 0.0464). Each was scored in its own run against `hard`; the two
+  were not paired with each other, so this is a difference of two table cells, not an interval.
+- Still not a usable detector: 0.0464 on the photos against 0.8626 class-agnostic on its own sim val images.
+- Not shown: which part of `texl` does it. The control (regime `table`, plan above) is not trained, so printed labels on the
+  objects and textures on the table are not separated. Two `texl` seeds and one `hard` seed; the same 50 photos that
+  chose the texture. The confusion table and `texture_shift.py` were not rerun for seed 1.
+
+```bash
+python train_det.py --regime texl --epochs 25 --no-cross --seed 1 --state runs/state_texl_s1.pt \
+    --save runs/det_texl_s1.json --ckpt runs/det_texl_s1.pt
+python eval_real_hope.py --root <hope/val> --ckpt runs/det_hard_none.pt runs/det_texl_s1.pt --paired --out runs/real_hope_texl_s1.json
+```
+
 ```bash
 python gen_dataset.py --regime table --n 12000
 python train_det.py --regime table --epochs 25 --no-cross --state runs/state_table.pt \

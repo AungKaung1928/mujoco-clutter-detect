@@ -1071,5 +1071,35 @@ check("RESULTS texl run time: clock, the two slow epochs, pace of the rest", len
            f"and at the pace of those {len(_rest)} it is about {round(_pace, -1):,.0f} s.") in RES
       and "One run is about 64 minutes" not in RES, (round(_pace), _slow_ep))
 
+# docs/RESULTS.md step 7 + README: the second texl training seed (real_hope_texl_s1.json, det_texl_s1.json)
+r1, d1s = load("real_hope_texl_s1.json"), load("det_texl_s1.json")
+m1, p1 = r1["models"]["det_texl_s1.pt"], r1["paired"]
+check("seed 1: hard row equals real_hope.json", r1["models"]["det_hard_none.pt"] == hh)
+check("seed 1: same settings as seed 0 but the seed", d1s["seed"] == 1 and DT["seed"] == 0 and r1["images"] == rt["images"] and r1["k"] == rt["k"]
+      and all(d1s[k] == DT[k] for k in ("regime", "aug", "epochs", "width", "backbone", "n_fit", "params")))
+check("seed 1: verdict follows the rule", (p1["ci95_by_scene"][0] > 0) == ("By the rule above the gain is repeated" in text2b)
+      and p1["minuend"] == "det_texl_s1.pt" and p1["subtrahend"] == "det_hard_none.pt", p1)
+for row in (f"| on the {r1['images']} photos, top {r1['k']} per image | `hard` | `texl` seed 0 | `texl` seed 1 |",
+            f"| mAP@[.5:.95], per class, by seed | {mh['mAP']:.4f} | {mt['mAP']:.4f} | {m1['mAP']:.4f} |",
+            f"| class-agnostic mAP, by seed | {mh['agnostic_mAP']:.4f} | {mt['agnostic_mAP']:.4f} | {m1['agnostic_mAP']:.4f} |",
+            f"| minus `hard`, same draws, 95 % by scene | | +{pr['agnostic_mAP_difference']:.4f} ({ci(pr['ci95_by_scene'])}) | "
+            f"+{p1['agnostic_mAP_difference']:.4f} ({ci(p1['ci95_by_scene'])}) |",
+            f"| recall@0.5 box / cylinder, by seed | {mh['recall50_box']:.3f} / {mh['recall50_cylinder']:.3f} | "
+            f"{mt['recall50_box']:.3f} / {mt['recall50_cylinder']:.3f} | {m1['recall50_box']:.3f} / {m1['recall50_cylinder']:.3f} |",
+            f"| mAP on its own sim val images (`texl/val`) | | {DT['mAP']:.4f} | {d1s['mAP']:.4f} |"):
+    check(f"seed 1 row: {row[:45]}", row in LINES, row)
+for name, want in (
+    ("seed 1: verdict numbers", f"`texl` seed 1 minus `hard` is +{p1['agnostic_mAP_difference']:.4f} ({ci(p1['ci95_by_scene'])} at 95 %) on the same scene draws"),
+    ("seed 1: all epochs", f"all {d1s['epochs']} epochs, scored once"),
+    ("seed 1: seed difference", f"The two seeds differ by {m1['agnostic_mAP'] - mt['agnostic_mAP']:.4f} in class-agnostic mAP "
+                                f"({mt['agnostic_mAP']:.4f} and {m1['agnostic_mAP']:.4f})"),
+    ("seed 1: not usable", f"{m1['agnostic_mAP']:.4f} on the photos against {d1s['agnostic_mAP']:.4f} class-agnostic on its own sim val images"),
+    ("seed 1: control not trained", "The control (regime `table`, plan above) is not trained"),
+    ("seed 1: README sentence", f"A second training seed repeats the gain ({m1['agnostic_mAP']:.4f}; minus `hard` +{p1['agnostic_mAP_difference']:.4f}, "
+                                f"{ci(p1['ci95_by_scene'])}); which part of the texture does it is not isolated, the control run is not trained."),
+):
+    check(name, want in text2b, want)
+check("seed 1: the table control has no run file yet", not os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "runs", "det_table_none.json")))
+
 print(f"\n{'FAILED: ' + ', '.join(FAILED) if FAILED else 'all passed'}")
 raise SystemExit(1 if FAILED else 0)
