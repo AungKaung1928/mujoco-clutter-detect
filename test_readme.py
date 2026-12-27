@@ -1210,8 +1210,9 @@ for name, want in (
     ("control: table minus hard", f"`table` minus `hard`: {db} ({ci(pb['ci95_by_scene'])})"),
     ("control: sim renders", f"scores {sr['hard']['agnostic_mAP']:.4f} on `hard` renders and {sr['table']['agnostic_mAP']:.4f} on `table` renders, "
                              f"but {sr['texl']['agnostic_mAP']:.4f} on `texl` renders"),
-    ("control: README sentence", f"alone show no gain ({db}, {ci(pb['ci95_by_scene'])}), so the labels on the objects matter: "
-                                 f"with them {da} more ({ci(pa['ci95_by_scene'])}), one training seed per regime."),
+    ("control: README sentence", f"alone show no gain ({db}, {ci(pb['ci95_by_scene'])}); labels on the objects add "
+                                 f"{da} on top ({ci(pa['ci95_by_scene'])}). That is one training seed per regime, on the photos that "
+                                 "chose the texture: a lead, not a confirmed cause."),
 ):
     check(name, want in text2b, want)
 
