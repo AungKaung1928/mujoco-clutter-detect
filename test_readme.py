@@ -27,6 +27,8 @@ def load(name):
 
 with open(os.path.join(HERE, "README.md"), encoding="utf-8") as f:
     README_LINES = f.read().splitlines()
+if README_LINES[2].startswith("[![ci]"):   # the badge line and the blank line after it are not text
+    del README_LINES[2:4]
 with open(os.path.join(HERE, "docs", "RESULTS.md"), encoding="utf-8") as f:
     LINES = README_LINES + f.read().splitlines()
 

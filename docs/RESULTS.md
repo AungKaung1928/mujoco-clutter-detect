@@ -1089,6 +1089,11 @@ about 0.012. If `texl` minus `table` is as noisy, its interval clears 0 only for
 true difference must be near 0.033 to be found four times in five. The whole gain was 0.0343. So the control is likely
 to answer only if the table gave almost none of the gain; if the two share it, expect "not separated".
 
+**Pass rule, added 2026-12-27, still before the training and before any image of the `table` training set exists.** The
+control passes if it separates the two causes: the 95 % interval of `texl` minus `table` (both seed 0, same draws)
+excludes 0. If it contains 0, the control failed to separate them and is published as failed, whatever `table` minus
+`hard` shows. One training run, final epoch, one scoring. The second `texl` seed does not enter the rule.
+
 **Which run first: a second `texl` seed, then this control.** One run is about 67 minutes of compute: the `texl` run took 5,218 s by the clock (87 min), with epochs 12 and 24 at 14 img/s against 50–81 img/s for the other 23, and at the pace of those 23 it is about 4,040 s. (Corrected 2026-12-24: this said about 64 minutes, 3,840 s for `texl`; neither number is in `runs/det_texl_none.json` or `runs/log_texl_none.txt`. The log does not say why the two epochs were slow.)
 
 - The interval covers the choice of photos, not training luck, and nobody has measured the spread between seeds on the

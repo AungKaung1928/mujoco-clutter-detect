@@ -1,5 +1,7 @@
 # mujoco-clutter-detect
 
+[![ci](https://github.com/AungKaung1928/mujoco-clutter-detect/actions/workflows/ci.yml/badge.svg)](https://github.com/AungKaung1928/mujoco-clutter-detect/actions/workflows/ci.yml) [![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Python 3.10 | 3.12](https://img.shields.io/badge/python-3.10%20%7C%203.12-blue)](.github/workflows/ci.yml)
+
 Detects boxes, cylinders and spheres on a simulated tabletop: 0.91 mAP@[.5:.95] against 0.53 for a fitted classical pipeline. Static INT8 through ONNX Runtime runs the model in 1.38 ms on one thread; in C++ end to end the detector is under the classical pipeline in all six timing runs, by 0.5–7.8 %.
 
 ![Detections on hard/val: dashed white ground truth, solid coloured predictions, centre heatmap beside each image](out/cnn_detections.png)
