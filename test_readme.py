@@ -1184,12 +1184,36 @@ for name, want in (
     ("seed 1: seed difference", f"The two seeds differ by {m1['agnostic_mAP'] - mt['agnostic_mAP']:.4f} in class-agnostic mAP "
                                 f"({mt['agnostic_mAP']:.4f} and {m1['agnostic_mAP']:.4f})"),
     ("seed 1: not usable", f"{m1['agnostic_mAP']:.4f} on the photos against {d1s['agnostic_mAP']:.4f} class-agnostic on its own sim val images"),
-    ("seed 1: control not trained", "The control (regime `table`, plan above) is not trained"),
     ("seed 1: README sentence", f"A second training seed repeats the gain ({m1['agnostic_mAP']:.4f}; minus `hard` +{p1['agnostic_mAP_difference']:.4f}, "
-                                f"{ci(p1['ci95_by_scene'])}); which part of the texture does it is not isolated, the control run is not trained."),
+                                f"{ci(p1['ci95_by_scene'])})."),
 ):
     check(name, want in text2b, want)
-check("seed 1: the table control has no run file yet", not os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "runs", "det_table_none.json")))
+# docs/RESULTS.md step 7 + README: the control, regime `table` (real_hope_table*.json, det_table_none.json, texture_shift_table_table.json)
+ra, rb, dt_, sx = (load(f) for f in ("real_hope_table.json", "real_hope_table_hard.json", "det_table_none.json", "texture_shift_table_table.json"))
+mb, pa, pb = ra["models"]["det_table_none.pt"], ra["paired"], rb["paired"]
+check("control: hard and texl rows repeat their own files", rb["models"]["det_hard_none.pt"] == hh and ra["models"]["det_texl_none.pt"] == mt
+      and rb["models"]["det_table_none.pt"] == mb)
+check("control: same settings as texl seed 0 but the regime", dt_["regime"] == "table" and len(dt_["history"]) == len(DT["history"])
+      and all(dt_[k] == DT[k] for k in ("aug", "epochs", "width", "backbone", "n_fit", "params", "seed")))
+check("control: pairs are the planned ones", [p[k] for p in (pa, pb) for k in ("minuend", "subtrahend", "draws")]
+      == ["det_texl_none.pt", "det_table_none.pt", 500, "det_table_none.pt", "det_hard_none.pt", 500])
+la, ha = pa["ci95_by_scene"]
+check("control: verdict follows the pass rule", (la > 0 or ha < 0) == ("It passed its rule" in text2b) and la > 0, pa)
+check("control: table minus hard contains 0", pb["ci95_by_scene"][0] < 0 < pb["ci95_by_scene"][1], pb)
+for row in (f"| mAP@[.5:.95], per class, control | {mh['mAP']:.4f} | {mb['mAP']:.4f} | {mt['mAP']:.4f} |",
+            f"| class-agnostic mAP, control | {mh['agnostic_mAP']:.4f} | {mb['agnostic_mAP']:.4f} | {mt['agnostic_mAP']:.4f} |",
+            f"| recall@0.5 box / cylinder, control | " + " | ".join(f"{m['recall50_box']:.3f} / {m['recall50_cylinder']:.3f}" for m in (mh, mb, mt)) + " |"):
+    check(f"control row: {row[:45]}", row in LINES, row)
+da, db, sr = f"+{pa['agnostic_mAP_difference']:.4f}", f"+{pb['agnostic_mAP_difference']:.4f}", sx["regimes"]
+for name, want in (
+    ("control: texl minus table", f"`texl` minus `table`: {da} ({ci(pa['ci95_by_scene'])} at 95 %, same scene draws)"),
+    ("control: table minus hard", f"`table` minus `hard`: {db} ({ci(pb['ci95_by_scene'])})"),
+    ("control: sim renders", f"scores {sr['hard']['agnostic_mAP']:.4f} on `hard` renders and {sr['table']['agnostic_mAP']:.4f} on `table` renders, "
+                             f"but {sr['texl']['agnostic_mAP']:.4f} on `texl` renders"),
+    ("control: README sentence", f"alone show no gain ({db}, {ci(pb['ci95_by_scene'])}), so the labels on the objects matter: "
+                                 f"with them {da} more ({ci(pa['ci95_by_scene'])}), one training seed per regime."),
+):
+    check(name, want in text2b, want)
 
 print(f"\n{'FAILED: ' + ', '.join(FAILED) if FAILED else 'all passed'}")
 raise SystemExit(1 if FAILED else 0)

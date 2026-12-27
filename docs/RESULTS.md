@@ -1053,7 +1053,7 @@ of the real gap is something else; piles, real shapes and camera pose are not se
 
 What this does not show: one training seed, so the interval covers the choice of photo scenes, not training
 luck. `texl` changes two things at once, printed labels on the objects and procedural textures on the table; a
-model trained with a textured table and plain-colour objects could separate them (regime `table`, plan below). The photos were already used for the diagnosis
+model trained with a textured table and plain-colour objects separates them (regime `table`, plan and result below). The photos were already used for the diagnosis
 that picked this texture. Training ran on 4 threads beside other jobs with two 10-minute pauses, so the img/s in
 `runs/log_texl_none.txt` and the latency in `runs/det_texl_none.json` are not performance numbers.
 
@@ -1066,7 +1066,7 @@ python confusion_real_hope.py --root <hope/val> --ckpt runs/det_texl_none.pt --o
 python texture_shift.py --ckpt runs/det_texl_none.pt --full-val --out runs/texture_shift_texl.json
 ```
 
-**Plan for the control, regime `table`, written 2026-12-24 before any training. Not trained yet.**
+**Plan for the control, regime `table`, written 2026-12-24 before any training. Trained 2026-12-27, result below.**
 
 `texl` changed the objects and the table together. Regime `table` is `texl` with plain-colour objects: same scenes,
 sizes, poses, lights, table textures, labels and random stream; only object pixels differ (`test_table_regime.py`).
@@ -1119,8 +1119,7 @@ excludes 0. If it contains 0, the control failed to separate them and is publish
 - The two seeds differ by 0.0037 in class-agnostic mAP (0.0427 and 0.0464). Each was scored in its own run against `hard`; the two
   were not paired with each other, so this is a difference of two table cells, not an interval.
 - Still not a usable detector: 0.0464 on the photos against 0.8626 class-agnostic on its own sim val images.
-- Not shown: which part of `texl` does it. The control (regime `table`, plan above) is not trained, so printed labels on the
-  objects and textures on the table are not separated. Two `texl` seeds and one `hard` seed; the same 50 photos that
+- Not shown by this run: which part of `texl` does it. That is the control's question, answered below for seed 0. Two `texl` seeds and one `hard` seed; the same 50 photos that
   chose the texture. The confusion table and `texture_shift.py` were not rerun for seed 1.
 
 ```bash
@@ -1135,6 +1134,31 @@ python train_det.py --regime table --epochs 25 --no-cross --state runs/state_tab
     --save runs/det_table_none.json --ckpt runs/det_table_none.pt
 python eval_real_hope.py --root <hope/val> --ckpt runs/det_table_none.pt runs/det_texl_none.pt --paired --out runs/real_hope_table.json
 python eval_real_hope.py --root <hope/val> --ckpt runs/det_hard_none.pt runs/det_table_none.pt --paired --out runs/real_hope_table_hard.json
+```
+
+**Result of the control, measured 2026-12-28. It passed its rule: the object textures add something beyond the table
+textures, with this seed.** Trained once, all 25 epochs, scored once.
+
+| on the 50 photos, top 10 per image, seed 0 | `hard` | `table` | `texl` |
+|---|---|---|---|
+| objects / table in training | plain / plain | plain / textured | labels / textured |
+| mAP@[.5:.95], per class, control | 0.0063 | 0.0041 | 0.0151 |
+| class-agnostic mAP, control | 0.0084 | 0.0112 | 0.0427 |
+| recall@0.5 box / cylinder, control | 0.131 / 0.000 | 0.080 / 0.039 | 0.182 / 0.058 |
+
+- `texl` minus `table`: +0.0315 (0.0139 to 0.0514 at 95 %, same scene draws). The interval excludes 0, which is the pass rule.
+- `table` minus `hard`: +0.0028 (-0.0096 to 0.0164). It contains 0: textures on the table alone show no gain. That is not
+  proof of no effect, because a gain as small as this one could not be seen here.
+- In the sim the same split shows. The `table` model scores 0.8957 on `hard` renders and 0.8945 on `table` renders, but 0.4576
+  on `texl` renders, where the objects carry labels it never saw (`runs/texture_shift_table_table.json`, class-agnostic).
+- Limits: one training seed per regime in this comparison, and the interval covers the choice of photos, not training luck. These photos
+  chose the texture, so this stays a lead to check on other photos. No model was trained with labels on a plain table, so it is
+  not shown that the object textures work without the table textures. 0.0427 is still not a usable detector.
+- The training was stopped and resumed from its state file (laptop on battery) and shared the machine with other jobs, so
+  the times in `runs/det_table_none.json` are not performance numbers.
+
+```bash
+python texture_shift.py --ckpt runs/det_table_none.pt --regimes hard table texl --full-val --out runs/texture_shift_table_table.json
 ```
 
 Measured before this training, inference only, class-agnostic mAP on 300 renders each (`texture_shift.py --regimes hard table texl`,
