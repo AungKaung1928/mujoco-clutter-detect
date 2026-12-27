@@ -1073,6 +1073,94 @@ check("RESULTS texl run time: clock, the two slow epochs, pace of the rest", len
            f"and at the pace of those {len(_rest)} it is about {round(_pace, -1):,.0f} s.") in RES
       and "One run is about 64 minutes" not in RES, (round(_pace), _slow_ep))
 
+# docs/RESULTS.md statements that restate a number from the code, scene.xml or a run file (2026-12-27)
+def _src(name):
+    with open(os.path.join(HERE, name), encoding="utf-8") as f:
+        return f.read()
+
+
+def said(name, want):
+    check(f"RESULTS {name}", want in RES, want)
+
+
+_gen, _scene = _src("gen_dataset.py"), _src("scene.xml")
+_sep = f"{C.MIN_SEP:.3f}"
+_ty, _tz = (abs(float(v)) for v in re.search(r'name="tilt" pos="0 (\S+) (\S+)"', _scene).groups())
+_half = float(re.search(r'name="table" type="plane" size="(\S+) ', _scene).group(1))
+_elev, _dist = math.degrees(math.atan2(_tz, _ty)), math.hypot(_ty, _tz)
+_reach = _tz / math.tan(math.radians(_elev - C.FOVY_DEG / 2))      # where the top frame ray meets the ground, from the camera
+said("camera row top", f"| `top` | {C.TOP_CAM_HEIGHT} m directly overhead |")
+said("camera row tilt", f"| `tilt` | {_elev:.0f}° elevation, {_dist:.2f} m out |")
+said("table plane row", f"| table plane | z = 0, half-size {_half} m |")
+said("table plane reason", f"The table plane is {_half} m, not 0.5 m, because the tilted camera's top frame ray only meets the ground {_reach:.2f} m out.")
+_sizes = [float(v) for pair in re.findall(r"\b(?:hx|hz|r) = rng\.uniform\((0\.\d+), (0\.\d+)\)\n",
+                                          _gen[_gen.index("def sample_object"):_gen.index("def sample_positions")]) for v in pair]
+_yx = re.search(r"hy = hx \* rng\.uniform\((\S+), (\S+)\)", _gen).groups()
+said("object size row", f"| object size | {min(_sizes):.3f}–{max(_sizes):.3f} m half-extent (box y = x × {_yx[0]}–{_yx[1]}) |")
+_hz = [float(v) for pair in re.findall(r"hz = rng\.uniform\((0\.\d+), (0\.\d+)\)", _gen[_gen.index("def sample_object"):_gen.index("def sample_positions")]) for v in pair]
+said("object heights", f"one plane height stands for objects {2000 * min(_hz):.0f} to {2000 * max(_hz):.0f} mm tall")
+_kmin = int(re.search(r"k = int\(rng\.integers\((\d), C\.N_SLOTS \+ 1\)\)", _gen).group(1))
+said("yaw fold", f"**Box yaw is sampled in [0°, {360 // C.YAW_FOLD}°)**")
+said("yaw fold, modulo", f"observable modulo {360 // C.YAW_FOLD}°.")
+said("separation and elevation, limitation", f"That is what a {_elev:.0f}° elevation and a {_sep} m minimum separation produce.")
+said("separation and elevation, n = 53", f"a {_elev:.0f}° elevation and a {_sep} m minimum separation simply do not produce much occlusion")
+said("separation, NMS", f"`MIN_SEP` = {_sep} m guarantees")
+
+# AP metric: the closed forms behind the hand-computed cases, and the harness's own end-to-end run
+said("AP case 1 of 2 found", f"**{51 / 101:.4f}** | not 0.5 — 51 of the 101 recall levels are reachable, so it is 51/101 |")
+_shift4 = load("sanity_ap.json")["shift"]["4"]
+said("4 px shift", f"a uniform 4 px error leaves AP50 at {_shift4['AP50']:.3f} while mAP has already fallen to {_shift4['mAP']:.3f}")
+
+# detector: heatmap grid, bias, radius, stride
+_bias = float(re.search(r"hm\.bias\.data\.fill_\((-[\d.]+)\)", _src("detector.py")).group(1))
+_cells, _n_img = (192 // 4) ** 2, load("sanity_ap.json")["n_img"]
+said("heatmap bias", f"**The heatmap bias starts at −{-_bias}** (p = {1 / (1 + math.exp(-_bias)):.2f}). "
+     f"{100 * (1 - load('sanity_ap.json')['n_obj'] / _n_img / _cells):.1f}% of the {_cells} cells in a target map are zeros.")
+_c = 28 // 4
+_r_small = (4 * _c - math.sqrt(16 * _c ** 2 - 16 * 0.3 * _c ** 2)) / 8                                       # 4 r^2 - 4 c r + 0.3 c^2 = 0
+_b3 = 1.4 * 2 * _c
+_r_large = (-_b3 + math.sqrt(_b3 ** 2 + 4 * 2.8 * 0.3 * _c ** 2)) / 2                                        # as CornerNet writes it
+said("gaussian radius, smaller root", f"a 28 px object is {_c} cells across and the smaller root gives r = {_r_small:.2f},")
+said("gaussian radius, larger root", f"The larger root gives r = {_r_large:.2f}.")
+said("parameters", f"{dh['params']:,} parameters. Trained on 10,500 images")
+_p53 = dh["vis_recall"]["0.0-0.5"]
+said("recall on 53 objects", f"{_p53:.3f} on 53 samples carries about ±{math.sqrt(_p53 * (1 - _p53) / 53):.2f} at one sigma")
+said("quantised centres", f"centres quantise to 4 px cells, which is {400 / 25:.0f}% of a 25 px object and {400 / 43:.0f}% of a 43 px one")
+
+# ablation: cost, training budget, photometric cells
+_e, _dE = ab["easy/none"], load("det_easy_none.json")
+_total = re.search(r"total ([\d.]+) min", _src(os.path.join("runs", "log_ablation.txt"))).group(1)
+said("ablation total time", f"{_total} minutes total, eight cells, serial, 8 threads.")
+said("ablation cost", f"**Cost.** {_total} min for eight cells.")
+said("ablation time before the first latency run", f"immediately after the {float(_total):.0f}-minute ablation")
+said("ablation time in hours", f"had just finished {float(_total) / 60:.1f} hours ({float(_total):.0f} min) at sustained 8-thread load")
+said("ablation finding 6", f"saw {100 * (_dE['n_fit'] / _e['n_fit'] - 1):.0f}% more images and {100 * (_dE['epochs'] / _e['epochs'] - 1):.0f}% more epochs "
+     f"than the ablation cell and gained +{_dE['mAP'] - _e['mAP']:.3f} on `easy` — and **+{_dE['cross']['mAP'] - _e['cross']['mAP']:.3f}** on `hard`, "
+     f"from {_e['cross']['mAP']:.3f} to {_dE['cross']['mAP']:.3f}")
+said("full-budget models", f"the full-budget step 3 models ({_dE['n_fit'] // 1000} {_dE['n_fit'] % 1000} images, {_dE['epochs']}–{dh['epochs']} epochs)")
+_thr = [ab[f"{r}/none"]["train_s"] / ab[f"{r}/photo"]["train_s"] for r in ("easy", "hard")]
+said("photometric throughput", f"run at ~{5 * round(100 * sum(_thr) / 2 / 5)}% of the throughput of the others ({ab['easy/photo']['train_s']:.0f} s vs {_e['train_s']:.0f} s)")
+
+# step 5 findings (runs/onnx.json)
+_oj = load("onnx.json")
+_l, _d = _oj["latency_ms"], _oj["decode_ms"]
+_dec = 100 * _d / (_d + _l["onnxrt_8t"])
+said("runtime gain", f"**1. The runtime is worth {_l['torch_eager_8t'] / _l['onnxrt_8t']:.1f}× at 8 threads — and {_l['torch_eager_1t'] / _l['onnxrt_1t']:.1f}× at one.**")
+said("model size ratio", f"This one is {_oj['params'] / 27000:.0f}× larger with a 48×48×7 output at stride 4")
+said("thread knee", f"ORT: {_l['onnxrt_1t']:.2f} → {_l['onnxrt_4t']:.2f} → {_l['onnxrt_8t']:.2f} ms for 1 → 4 → 8 threads. "
+     f"{_l['onnxrt_1t'] / _l['onnxrt_4t']:.1f}× from the first four, {100 * (1 - _l['onnxrt_8t'] / _l['onnxrt_4t']):.0f}% from the next four.")
+said("one core against classical", f"a node given 1 core is {(_l['onnxrt_1t'] + _d) / _oj['classical_ms']:.1f}× slower than the classical pipeline")
+said("decode share", f"**3. Decode is {_dec:.0f}% of the end-to-end latency at the best setting.** {_d:.2f} ms against {_l['onnxrt_8t']:.2f} ms of model.")
+said("detector against classical", f"{_l['onnxrt_8t'] + _d:.2f} ms vs {_oj['classical_ms']:.2f} ms end to end, with mAP {dh['mAP']:.2f} vs {bhh['bgsub+ws']['mAP']:.2f}.")
+
+# real photos: an ignored label is stored once per class (box, cylinder), so ignored_entries counts it twice
+_rh = load("real_hope.json")
+_n_scored = sum(_rh["objects"].values())
+said("photo objects", f"{_rh['objects']['box']} boxes and {_rh['objects']['cylinder']} cans scored, "
+     f"{(_n_scored + _rh['ignored_entries'] / 2) / _rh['images']:.1f} objects per image counting ignored ones (sim: {_kmin}–{C.N_SLOTS}).")
+_ci = _rh["models"]["det_hard_none.pt"]["ci95_agnostic_mAP_minus_chance_by_scene"]
+said("hard on photos, interval", f"puts the difference between {_ci[0]:.4f} and {_ci[1]:.4f} (95 %)")
+
 # docs/RESULTS.md step 7 + README: the second texl training seed (real_hope_texl_s1.json, det_texl_s1.json)
 r1, d1s = load("real_hope_texl_s1.json"), load("det_texl_s1.json")
 m1, p1 = r1["models"]["det_texl_s1.pt"], r1["paired"]

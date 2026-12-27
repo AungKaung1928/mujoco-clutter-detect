@@ -191,7 +191,8 @@ the generation logs behind the other rows are not tracked in `runs/`.
 | `easy/train` | 12000 | 53835 | 4.49 | 6 | 10.1% | 0.5% | 106.4 |
 | `easy/val` | 2000 | 9049 | 4.52 | 0 | 9.8% | 0.5% | 103.6 |
 
-Classes are balanced to within 1% in every split. Box size (sqrt area) median
+Each class is within 1.2 percentage points of one third in every split (corrected
+2026-12-27: this said "within 1%"; boxes are 34.5 % of `hard/val`). Box size (sqrt area) median
 28.4 px, p5 18.5, p95 43.5 — small objects by COCO's convention, which is the
 regime worth measuring.
 
