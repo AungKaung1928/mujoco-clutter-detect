@@ -13,6 +13,7 @@ If any of those is off, the number a detector produces later is meaningless.
 """
 import json
 import os
+import sys
 import time
 
 import numpy as np
@@ -46,6 +47,8 @@ def run(name, dets, expect=None):
         tag = f"   {'ok' if ok else 'FAIL'} (want {expect:.4f})"
     print(f"  {name:38s} mAP {r['mAP']:.4f}   AP50 {r['AP50']:.4f}   "
           f"AP75 {r['AP75']:.4f}   {dt*1e3:6.0f} ms{tag}")
+    if "FAIL" in tag:
+        sys.exit("the metric is wrong: nothing written")
     return r
 
 
@@ -107,6 +110,8 @@ r_hi = ap.evaluate(good_high, gts)
 r_lo = ap.evaluate(good_low, gts)
 print(f"    hits ranked above the misses   mAP {r_hi['mAP']:.4f}   (want 1.0000)")
 print(f"    hits ranked below the misses   mAP {r_lo['mAP']:.4f}   (want 0.5000)")
+if not (abs(r_hi["mAP"] - 1.0) < 1e-9 and abs(r_lo["mAP"] - 0.5) < 1e-9):   # a NaN fails too
+    sys.exit("FAIL: score ordering")
 print("    same boxes, same recall, half the AP. A detector whose confidence does")
 print("    not rank its own hits above its own misses is scored as if it missed.")
 

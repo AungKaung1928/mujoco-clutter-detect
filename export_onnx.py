@@ -158,6 +158,8 @@ def main(ckpt, regime, path, n_time, n_check):
           f"off {diffs[2]:.2e}")
     print(f"  mAP on {n_check} val images    torch {m_torch:.4f}   onnx {m_onnx:.4f}   "
           f"{'IDENTICAL' if abs(m_torch-m_onnx) < 5e-5 else 'DIFFERENT -- export is wrong'}")
+    if not (abs(m_torch - m_onnx) < 5e-5 and all(v < 1e-4 for v in diffs)):   # a NaN fails too
+        raise SystemExit("the ONNX graph is not the checkpoint: no JSON written")
     print(f"\n  {'runtime':>16} {'ms/img':>8} {'vs baseline':>12}")
     base = 2.02      # classical bgsub+ws, hard, from step 2b
     for k, v in sorted(lat.items(), key=lambda kv: kv[1]):

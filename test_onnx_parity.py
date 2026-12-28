@@ -36,11 +36,12 @@ recorded = json.load(open(os.path.join(HERE, "runs", "onnx.json")))["max_diff"]
 
 
 def under_tol(values):
-    """all(v < TOL), not max(values) < TOL: builtin max skips a NaN that is not first."""
-    return all(v < TOL for v in values)
+    """Three heads, all(v < TOL), not max(values) < TOL: builtin max skips a NaN that is not first."""
+    return len(values) == 3 and all(v < TOL for v in values)
 
 
 assert not under_tol([1e-6, float("nan"), 1e-6]), "a NaN head must fail the parity check"
+assert not under_tol([]), "no values must fail the parity check"
 ok = under_tol(diffs) and under_tol(recorded)
 print(f"  {'ok  ' if ok else 'FAIL'}  tracked detector.onnx vs det_hard_none.pt, 4 seeded inputs: "
       f"max |diff| hm/wh/off {diffs[0]:.1e} / {diffs[1]:.1e} / {diffs[2]:.1e} (< {TOL})")
