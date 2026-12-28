@@ -16,7 +16,7 @@ fp32 end to end on 8 threads: **1.20 ms** against the classical 2.13 ms, mAP ide
 - **Static INT8 turns the one-thread loss into a win, as model time.** 3.57 → 1.38 ms at −0.0010 mAP, 2.6×, under the classical 2.13 ms (timed in one process with decode included it is 1.94 vs 1.80 ms, see the re-timing note above), every class within 0.0015 and recall under half visible unchanged at 0.910; 1.52 → 0.61 ms on four threads.
 - **Randomised appearance transfers, augmentation does not.** An `easy`-trained detector drops 0.9013 → 0.1465 under appearance shift (detection rate 0.29); photometric augmentation recovers only to 0.5214; on top of the randomiser it adds +0.0007 for 33 % more training time, and the randomised model loses only 0.005 going back to `easy`.
 - **Pruning is the wrong tool here (negative result).** 25 / 50 % of channels buy 20 / 32 % less latency (2.84 / 2.42 ms) for −0.019 / −0.065 mAP after fine-tuning; pruned 50 % + INT8 reaches 1.25 ms, under 10 % faster than INT8 alone, for seven points of mAP.
-- **Limits.** Only 10 % of objects are occluded and 0.6 % past half, so mAP is not occlusion-stressed; the first latency run, taken right after a 96-min training, was 21–37 % slower and discarded (both files kept); one x86 thread under ONNX Runtime is not a Jetson number.
+- **Limits.** Only 10 % of objects are occluded and 0.6 % past half, so mAP is not occlusion-stressed; the first latency run, taken right after a 96-min training, was 21–37 % slower on 8 threads and discarded (both files kept); one x86 thread under ONNX Runtime is not a Jetson number.
 
 
 ## Why the camera moved
@@ -58,8 +58,8 @@ counts are divided.
 
 That is N extra renders per scene and it dominates the cost, so it is skipped for
 any object whose visible box intersects no other visible box — such an object is
-provably unoccluded. In practice this cuts the second pass to about 2.6 renders
-per scene instead of 4.7.
+provably unoccluded. In practice this cuts the second pass to 2.19 renders per scene
+instead of 4.50 (`hard/train`; corrected 2026-12-28: this said about 2.6 instead of 4.7).
 
 ## Task decisions
 
@@ -181,8 +181,8 @@ Filled in as each step lands.
 ### Step 1 — dataset
 
 Four splits, 192 px, camera `tilt`, generated 2026-09-05. 2.9 GB total.
-Only the `hard/val` row is re-checked by `test_readme.py` (against the evaluation's visibility counts);
-the generation logs behind the other rows are not tracked in `runs/`.
+`test_readme.py` checks the `hard/val` row against the evaluation's visibility counts, and recounts all four rows from
+the label files when `data/` is there. The `dropped` and `img/s` columns come from generation logs that are not tracked in `runs/`.
 
 | split | images | objects | obj/img | dropped | occluded <0.9 | <0.5 | img/s |
 |---|---|---|---|---|---|---|---|
@@ -652,15 +652,16 @@ architecture, on a single thread. Both halves of that sentence are the result.
 here.** Step 5 first ran unattended at 14:06 on 2026-09-05, immediately after the
 96-minute ablation, and recorded ORT-8t **1.225 ms** and eager-8t **3.773 ms** (kept as `runs/onnx_after_ablation.json`). Same
 weights, same code, same box, re-run idle the next morning: **1.014** and **2.750** —
-17% and 27% faster. The classical baseline moved 5% in the same comparison.
+17% and 27% faster. The classical baseline was not timed in the discarded run; against step 2b it was 5% slower (2.02 → 2.13 ms).
 
 (Corrected 2026-12-24, four statements on this page checked against the run files: the AP harness has 29 paper-derived cases, not 15; the discarded run was 21 % and 37 % slower than the idle one, which is the same pair as "17 % and 27 % faster" read the other way; photometric augmentation recovers about half of the gap, 0.375 of 0.727 mAP, not a third; and the discarded run's file is kept in `runs/`.)
 
 WSL exposes no temperature sensor, so the cause cannot be read directly. But the
-box had just finished 1.6 hours (96 min) at sustained 8-thread load, the multithreaded
-numbers moved and the single-threaded one barely did, and this is exactly the
->20% throughput decay the training loop was built to flag as the sustained-power
-limit. Three consequences, adopted for the rest of the track:
+box had just finished 1.6 hours (96 min) at sustained 8-thread load, and every row of the network was slower: 21 and 37 %
+on 8 threads, 58 and 82 % on 4, 32 and 23 % on one (ONNX Runtime and eager). That fits a power or heat limit but does not
+prove one. (Corrected 2026-12-28: this said the single-threaded number
+barely moved, and above that the classical baseline moved 5% "in the same comparison".)
+Three consequences, adopted for the rest of the track:
 
 - a latency number is only reported with the conditions it was taken under
   (load, other processes, what ran on the box in the previous hour);

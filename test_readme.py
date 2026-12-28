@@ -1005,8 +1005,6 @@ for name, want in [
     ("5 finding 5: idle against discarded", f"**{lat['onnxrt_8t']:.3f}** and **{lat['torch_eager_8t']:.3f}** — "
                                             f"{round(100 * (1 - lat['onnxrt_8t'] / hot['onnxrt_8t']))}% and "
                                             f"{round(100 * (1 - lat['torch_eager_8t'] / hot['torch_eager_8t']))}% faster."),
-    ("5 finding 5: classical in the same comparison", f"The classical baseline moved {round(100 * (O['classical_ms'] / HOT['classical_ms'] - 1))}% "
-                                                      f"in the same comparison."),
     ("7: photos", f"runs both detectors on the {H['images']} labelled validation photos"),
     ("7: photos behind the interval", f"by chance, but the {H['images']} photos come from"),
     ("7: top k of the table", f"keeps the sim's top {H['k']} detections per image"),
@@ -1046,7 +1044,7 @@ _o, _h, _ab = load("onnx.json")["latency_ms"], load("onnx_after_ablation.json")[
 _slow = sorted(round(100 * (_h[k] / _o[k] - 1)) for k in ("onnxrt_8t", "torch_eager_8t"))
 _rec = (_ab["easy/photo"]["cross"]["mAP"] - _ab["easy/none"]["cross"]["mAP"]) / (_ab["hard/none"]["mAP"] - _ab["easy/none"]["cross"]["mAP"])
 check("RESULTS AP harness case count", RES.count(f"({n_ap} paper-derived cases") == 2 and "15 paper-derived" not in RES, n_ap)
-check("RESULTS discarded latency run: how much slower", f"was {_slow[0]}–{_slow[1]} % slower and discarded (both files kept)" in RES, _slow)
+check("RESULTS discarded latency run: how much slower", f"was {_slow[0]}–{_slow[1]} % slower on 8 threads and discarded (both files kept)" in RES, _slow)
 check("RESULTS photometric augmentation recovers about half of the gap", 0.45 <= _rec <= 0.55 and "recovers only about half of the `easy`→`hard` gap" in RES
       and "Photometric augmentation recovers about half of the gap and stops" in RES
       and "recovers a third" not in RES and "only a third" not in RES, round(_rec, 3))
@@ -1215,6 +1213,67 @@ for name, want in (
                                  "chose the texture: a lead, not a confirmed cause."),
 ):
     check(name, want in text2b, want)
+
+print("docs/RESULTS.md numbers no check read (sweep of 2026-12-28)")
+_pct = lambda k: f"{100 * (_h[k] / _o[k] - 1):.0f}"   # noqa: E731
+said("discarded run, every thread count", f"{_pct('onnxrt_8t')} and {_pct('torch_eager_8t')} % on 8 threads, {_pct('onnxrt_4t')} and {_pct('torch_eager_4t')} % on 4, "
+     f"{_pct('onnxrt_1t')} and {_pct('torch_eager_1t')} % on one (ONNX Runtime and eager)")
+_c0, _c1 = base["bgsub+ws"]["ms_per_img"], onnx["classical_ms"]
+said("classical against step 2b", f"against step 2b it was {100 * (_c1 / _c0 - 1):.0f}% slower ({_c0:.2f} → {_c1:.2f} ms)")
+_gain, _gap = _ab["easy/photo"]["cross"]["mAP"] - _ab["easy/none"]["cross"]["mAP"], _ab["hard/none"]["mAP"] - _ab["easy/none"]["cross"]["mAP"]
+said("correction of 2026-12-24", f"the AP harness has {n_ap} paper-derived cases, not 15; the discarded run was {_slow[0]} % and {_slow[1]} % slower than the idle one, "
+     f"which is the same pair as \"{100 * (1 - _o['onnxrt_8t'] / _h['onnxrt_8t']):.0f} % and {100 * (1 - _o['torch_eager_8t'] / _h['torch_eager_8t']):.0f} % faster\" "
+     f"read the other way; photometric augmentation recovers about half of the gap, {_gain:.3f} of {_gap:.3f} mAP")
+_got = {m[0].strip(): float(m[1]) for m in re.findall(r"^  ok    (.+?)\s+got (\S+)", out, re.M)}
+for name, want in (
+    ("AP case: late false positive", f"| 1 gt, 1 hit, then 1 false positive | **{_got['fp after full recall']:.3f}** |"),
+    ("AP case: early false positive", f"| the same FP placed *before* the hit | **{_got['fp before the hit']:.3f}** |"),
+    ("AP case: one of two", f"| 1 of 2 objects found, no FPs | **{_got['1 of 2 found']:.4f}** |"),
+    ("AP case: duplicate", f"({_got['duplicate outranking a later tp']:.3f} vs {_got['same two hits, no duplicate']:.3f})"),
+    ("AP case: ignore", f"scoring **{_got['ignored gt: det on it is neither hit nor miss']:.3f} with ignore and "
+                        f"{_got['same data with the gt deleted instead']:.3f} with deletion**"),
+):
+    said(name, want)
+_img = int(re.search(r'"--img-size", type=int, default=(\d+)', _gen).group(1))
+_med = float(re.search(r"median ([\d.]+) px, p5", RES).group(1))
+said("image size", f"| image | {_img} × {_img} RGB |")
+said("object size at 128 px", f"**{_img} px, not 128.** Objects median ≈ {_med:.0f} px on a side. At 128 px they would be ≈ {_med * 128 / _img:.0f} px")
+_ntex = re.search(r"^N_TEX = (\d+)", _gen, re.M).group(1)
+said("label textures", f"the {_ntex} label textures are one fixed bank")
+said("control plan: settings", f"settings exactly as `det_texl_none` (12,000 images, {dt_['epochs']} epochs, batch 32, 2.5e-3, width {dt_['width']}, no augmentation, seed {dt_['seed']})")
+said("control: all epochs", f"textures, with this seed.** Trained once, all {dt_['epochs']} epochs, scored once.")
+said("control plan: scoring", f"Measure once on the {ra['images']} photos, top {ra['k']}, {pa['draws']} scene draws")
+said("control: still not usable", f"without the table textures. {mt['agnostic_mAP']:.4f} is still not a usable detector")
+said("closing summary: parameters", f"{dh['params'] / 1000:.0f}k-parameter anchor-free heatmap detector")
+
+# step 1 table, class balance, box sizes and re-render count: recounted from the label files (data/ is not in the repo)
+if all(os.path.exists(os.path.join(HERE, "data", *x.split("/")) + "_boxes.npy") for x in ("hard/train", "hard/val", "easy/train", "easy/val")):
+    import numpy as np  # noqa: E402
+    _worst, _rows = 0.0, [[c.strip() for c in l.strip().strip("|").split("|")] for l in LINES if l.startswith("| `")]
+    for _name, _n in (("hard/train", 12000), ("hard/val", 2000), ("easy/train", 12000), ("easy/val", 2000)):
+        _b = np.load(os.path.join(HERE, "data", *_name.split("/")) + "_boxes.npy")
+        _v = _b[:, 6]
+        _w = [f"`{_name}`", f"{_n}", f"{len(_b)}", f"{len(_b) / _n:.2f}", f"{100 * (_v < 0.9).mean():.1f}%", f"{100 * (_v < 0.5).mean():.1f}%"]
+        check(f"RESULTS step 1 row {_name}, recounted", any(r[:4] + r[5:7] == _w for r in _rows), _w)
+        _share = [100 * (_b[:, 1] == k).mean() for k in range(3)]
+        _worst = max(_worst, max(abs(x - 100 / 3) for x in _share))
+        if _name == "hard/val":
+            said("boxes in hard/val", f"boxes are {_share[0]:.1f} % of `hard/val`)")
+        if _name == "hard/train":
+            _p = np.percentile(np.sqrt((_b[:, 4] - _b[:, 2]) * (_b[:, 5] - _b[:, 3])), [50, 5, 95])
+            said("box size", f"median {_p[0]:.1f} px, p5 {_p[1]:.1f}, p95 {_p[2]:.1f}")
+            _solo = 0
+            for _g in np.split(_b, np.flatnonzero(np.diff(_b[:, 0])) + 1):
+                _x0, _y0, _x1, _y1 = _g[:, 2:6].T
+                _hit = (_x0[:, None] < _x1) & (_x0 < _x1[:, None]) & (_y0[:, None] < _y1) & (_y0 < _y1[:, None])
+                _solo += int((_hit.sum(1) > 1).sum())      # every box meets itself
+            _r, _all = _solo / _n, len(_b) / _n
+            said("re-renders, first mention", f"cuts the second pass to {_r:.2f} renders per scene instead of {_all:.2f}")
+            said("re-renders", f"solo re-render per object: {_all:.2f} per image. Skipping objects whose visible box intersects no other visible box brought that "
+                 f"to {_r:.2f} — {100 * (1 - _r / _all):.0f}% of the second-pass renders removed")
+    said("class balance", f"Each class is within {math.ceil(10 * _worst) / 10:.1f} percentage points of one third in every split")
+else:
+    print("  skip  step 1 recount: data/ is not here")
 
 print(f"\n{'FAILED: ' + ', '.join(FAILED) if FAILED else 'all passed'}")
 raise SystemExit(1 if FAILED else 0)
