@@ -366,7 +366,7 @@ qrows = {"fp32 ORT (same pre-processed graph)": qref,
          "INT8 static, MinMax": load("quant_minmax.json"),
          "INT8 static, Percentile 99.99": load("quant_percentile.json"),
          "INT8 static, Entropy": load("quant_entropy.json"),
-         "INT8 dynamic (weights only)": load("quant_dynamic.json")}
+         "INT8 dynamic (activation ranges set at run time)": load("quant_dynamic.json")}
 for label, q in qrows.items():
     d = "—" if q is qref else f"{q['score']['mAP'] - qref['score']['mAP']:+.4f}"
     want = (f"| {label} | {q['score']['mAP']:.4f} | {d} | {q['latency_ms']['1t']:.2f} | {q['latency_ms']['4t']:.2f} | "

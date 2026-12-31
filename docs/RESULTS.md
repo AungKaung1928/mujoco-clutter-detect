@@ -728,7 +728,7 @@ detections, as tracked). To reproduce the file, pin the runtime; the score survi
 | INT8 static, MinMax | 0.9097 | -0.0010 | 1.38 | 0.61 | 0.42 | 0.910 |
 | INT8 static, Percentile 99.99 | 0.9060 | -0.0048 | 1.38 | 0.62 | 0.42 | 0.910 |
 | INT8 static, Entropy | 0.9097 | -0.0010 | 1.35 | 0.60 | 0.42 | 0.910 |
-| INT8 dynamic (weights only) | 0.9097 | -0.0010 | 1.82 | 1.54 | 0.41 | 0.898 |
+| INT8 dynamic (activation ranges set at run time) | 0.9097 | -0.0010 | 1.82 | 1.54 | 0.41 | 0.898 |
 
 Model time only; add step 5's 0.18 ms decode to every row for end to end.
 
