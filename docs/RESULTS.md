@@ -411,8 +411,8 @@ supposed to fix, and because the honest way to test that claim later is to
 regenerate the dataset with a lower camera.
 
 **Cost:** 2.02 ms/img for the full pipeline, single-threaded. Block 1's CNN ran at
-0.65 ms under PyTorch eager and 0.23 ms under ONNX Runtime, so the classical
-pipeline is not the cheap option either.
+0.65 ms under PyTorch eager and 0.23 ms under ONNX Runtime (0.36 and 0.22 ms when it was
+timed again on 2027-01-01), so the classical pipeline is not the cheap option either.
 
 Qualitative output in `out/detections.png`: boxes land on objects cleanly, and
 the visible errors are class flips and near-zero confidences on ambiguous boxes —
@@ -477,7 +477,7 @@ The caveat: **n = 53**. That is 0.6% of the dataset, and 0.910 on 53 samples car
 
 **3. Localisation is essentially exact, and AP75 is where it shows.** AP75 0.9896 against AP50 0.9899 — a 0.0003 gap. The baseline lost 0.134 between the same two thresholds. Step 2a's shift table gives the reading: a uniform 4 px error leaves AP50 at 1.000 while mAP has already fallen to 0.464, so AP50 alone cannot see localisation at all. The offset head is what buys this; `test_detector.py` measures it at 2.00 px of centre error on the worst-case box, which at stride 4 is exactly the quantisation it exists to undo.
 
-**4. The learned detector is slower, not faster.** 3.87 ms against the classical pipeline's 2.02 ms, single image, PyTorch eager, decode included. Worth stating plainly because the convenient story would be that the network wins on every axis and it does not. Block 1 found the same shape of result and then found the cause: runtime, not architecture. Eager PyTorch ran 0.65 ms there and ONNX Runtime ran 0.23 ms on the same weights, a 2.8× gap that had nothing to do with the model. Step 5 tests whether that holds again.
+**4. The learned detector is slower, not faster.** 3.87 ms against the classical pipeline's 2.02 ms, single image, PyTorch eager, decode included. Worth stating plainly because the convenient story would be that the network wins on every axis and it does not. Block 1 found the same shape of result and then found the cause: runtime, not architecture. Eager PyTorch ran 0.65 ms there and ONNX Runtime ran 0.23 ms on the same weights, a 2.8× gap that had nothing to do with the model (timed again on 2027-01-01: 1.6×, see the note under finding 1 of step 5). Step 5 tests whether that holds again.
 
 **5. Small objects still cost, and the ordering is the expected one.** By size tercile: 0.805 (< 25.5 px), 0.854 (25.5–31.9 px), 0.884 (> 31.9 px). IoU is scale-relative, so a fixed pixel error costs a small box more — the same effect step 2a demonstrated by shifting every box 3 px and watching the smallest tercile lose more mAP than the largest. Output stride 4 means centres quantise to 4 px cells, which is 16% of a 25 px object and 9% of a 43 px one. The offset head removes most of that, and the residual 0.079 spread is what is left.
 
@@ -625,6 +625,10 @@ arithmetic in either runtime. The refined rule: **the runtime dominates when the
 model is small enough to be overhead-bound; once it is compute-bound, the thread
 budget matters as much as the engine.** Block 1's number was true and its
 generalisation was not.
+
+*Block 1 timed again, 2027-01-01* (mujoco-cube-pose-cnn, `runs/latency.json` and `runs/latency_1thread.json`): 0.22 ms on
+one ONNX Runtime thread against 0.36 ms for eager on eight, so the order is the same but the gap is 1.6×, not 2.8×. On equal
+thread counts the runtime saves that network 2.8× on eight threads and 2.1× on one; this one 2.7× and 1.4×.
 
 **2. Four threads is the knee, and eight is worse for eager.** ORT: 3.69 → 1.12 →
 1.01 ms for 1 → 4 → 8 threads. 3.3× from the first four, 9% from the next four.

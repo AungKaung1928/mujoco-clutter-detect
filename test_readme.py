@@ -719,6 +719,8 @@ check("RESULTS C++ taskset runs load range", want in text2b, want)
 want = (f"**1. The runtime is worth {lt['torch_eager_8t'] / lt['onnxrt_8t']:.1f}× at 8 threads — and "
         f"{lt['torch_eager_1t'] / lt['onnxrt_1t']:.1f}× at one.**")
 check("RESULTS runtime finding 1 headline", want in text2b, want)
+want = f"this one {lt['torch_eager_8t'] / lt['onnxrt_8t']:.1f}× and {lt['torch_eager_1t'] / lt['onnxrt_1t']:.1f}×."
+check("RESULTS block 1 note: this network's gain on 8 threads and on one", want in text2b, want)
 
 # docs/RESULTS.md step 6 status line (quant_minmax.json measured)
 mq = qm["measured"]
