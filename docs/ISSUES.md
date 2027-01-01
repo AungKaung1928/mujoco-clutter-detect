@@ -1,44 +1,16 @@
 # Issues to open on GitHub
 
-One block per issue: title, then body. These are the known gaps at the point
-step 6's code landed, written down so the tracker says what is not done
-instead of the README implying it is.
+One block per issue: title, then body. This list was written when step 6's code landed, before its full
+run. Done since then, with the results in [RESULTS.md](RESULTS.md), section 6:
 
----
+- the full `hard/val` run of step 6 (2,000 images)
+- Percentile calibration at 200 images: it still loses more mAP than MinMax and Entropy
+- INT8 drop on the pruned networks against the full one, same calibration: the drop grows with the pruning ratio
+  (one fine-tuning run per ratio)
+- quantization-aware training was planned only for an INT8 drop above about 0.01 mAP. The measured drop is
+  0.0010, so it was not started
 
-**Step 6 numbers are not measured yet**
-
-`quantize.py`, `prune.py` and `edge_curve.py` are written and smoke-tested on
-a 100-image subset. The README table carries `TODO(measure)` until the full
-`hard/val` run is done on an idle box with the load average recorded, per the
-step 5 rule. Commands are in `verify.sh`.
-
----
-
-**Percentile calibration lost 0.014 mAP on the smoke subset; MinMax and Entropy lost 0.002**
-
-On 100 images with 32 calibration images, `percentile` (99.99) clipped the
-box-class heatmap harder than the other two methods. Either the percentile is
-too aggressive for a heatmap whose peaks are the whole signal, or 32 images
-is too few for a histogram method. Re-check at 200 calibration images on the
-full set before drawing a conclusion.
-
----
-
-**Pruning and INT8 are only combined, not studied**
-
-`prune.py --int8` quantizes the pruned graph with MinMax after fine-tuning.
-Whether the pruned network is more or less sensitive to quantization than
-the full one (fewer channels, larger per-channel ranges) is not measured
-separately. One extra row: INT8 drop on pruned vs on full, same calibration.
-
----
-
-**Quantization-aware training was not attempted**
-
-PTQ only. If the INT8 mAP drop on the full set is above ~0.01, QAT with fake
-quantization in the training loop is the next step, and the fine-tune entry
-point in `prune.py` is where it would plug in.
+Open:
 
 ---
 
@@ -56,6 +28,6 @@ this project, so the claim stays "1 thread, x86".
 
 Network slimming picks channels by |gamma| with no sparsity penalty during
 the original training, so gammas are not driven toward zero and the ranking
-is weak (25% global pruning cost 0.70 mAP before fine-tuning on the smoke
-subset). A short L1-on-gamma fine-tune before pruning, or a Taylor/first-order
+is weak (on the full set, 25% global pruning took mAP from 0.9107 to 0.2199
+before fine-tuning). A short L1-on-gamma fine-tune before pruning, or a Taylor/first-order
 saliency, would give a better ranking. Not started.
